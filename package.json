@@ -7,8 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "dev:local": "vite --mode local",
-    "build:local": "tsc -b && vite build --mode local",
+    "dev:local": "vite --mode servidor",
+    "build:local": "tsc -b && vite build --mode servidor",
     "server": "npm --prefix server run dev"
   },
   "dependencies": {

@@ -25,7 +25,8 @@ function backendLocal(): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  const local = mode === 'local' || env.VITE_BACKEND === 'local'
+  // O Vite não aceita "local" como nome de modo (conflita com os arquivos .env.local), por isso o modo se chama "servidor".
+  const local = mode === 'servidor' || env.VITE_BACKEND === 'local'
   const api = env.JARVIS_SERVER ?? 'http://127.0.0.1:3333'
   return {
     plugins: [...(local ? [backendLocal()] : []), react(), tailwindcss()],
