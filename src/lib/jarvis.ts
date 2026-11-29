@@ -222,7 +222,11 @@ export function interpretarLocal(texto: string, hoje: string): Interpretacao | n
   const t = semAcento(texto).trim()
   if (!t) return null
 
-  const querCriar = /\b(cadastr|adicion|cri[ae]|inclu|lanc|registr|anot|agend|nova|novo|paguei|gastei|recebi|comprei)\w*/.test(t)
+  const pergunta = /\?\s*$/.test(t) || /^(quanto|qual|quais|o que|como|quando|onde|por que)\b/.test(t)
+  const verbo = /\b(cadastr|adicion|cri[ae]|inclu|lanc|registr|anot|agend|nova|novo|paguei|gastei|recebi|comprei)\w*/.test(t)
+  // Frase curta sem verbo, como "conta de luz 150 dia 10" ou "boleto da escola 800 dia 5".
+  const contaSemVerbo = /^(conta|boleto|fatura|aluguel|mensalidade|parcela|imposto|das|condominio|internet|agua|luz)\b/.test(t)
+  const querCriar = !pergunta && (verbo || contaSemVerbo)
   const valorMatch = querCriar ? acharValor(texto) : null
 
   // Cadastro de conta ou lançamento

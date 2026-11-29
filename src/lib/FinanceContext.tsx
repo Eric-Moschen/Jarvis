@@ -201,6 +201,22 @@ async function carregarTransacoes(desde: string): Promise<Record<string, unknown
   return linhas
 }
 
+const espera = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+/** Repete a consulta quando o banco pede para esperar (muitas consultas ao mesmo tempo). */
+export async function comRetry<T>(fn: () => PromiseLike<T>, tentativas = 4): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await fn()
+    } catch (e) {
+      const msg = e instanceof Error ? e.message.toLowerCase() : ''
+      const limite = msg.includes('muitas consultas') || msg.includes('too many') || msg.includes('429')
+      if (!limite || i >= tentativas - 1) throw e
+      await espera(400 * 2 ** i + Math.random() * 200)
+    }
+  }
+}
+
 function firstDayTwelveMonthsAgo(): string {
   const d = new Date()
   d.setMonth(d.getMonth() - 12, 1)
@@ -244,14 +260,17 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     setError(null)
     try {
       const desde = firstDayTwelveMonthsAgo()
-      const [tx, ct, cr, or, me, iv, pf] = await Promise.all([
-        carregarTransacoes(desde),
-        db.from('contas').select().order('vencimento').limit(1000),
-        db.from('cartoes').select().limit(500),
-        db.from('orcamentos').select().limit(500),
-        db.from('metas').select().limit(500),
-        db.from('investimentos').select().limit(500),
-        db.from('perfis').select().limit(1),
+      // O banco limita consultas simultâneas: carrega em duas levas pequenas, com nova tentativa automática.
+      const [pf, ct, cr, tx] = await Promise.all([
+        comRetry(() => db.from('perfis').select().limit(1)),
+        comRetry(() => db.from('contas').select().order('vencimento').limit(1000)),
+        comRetry(() => db.from('cartoes').select().limit(500)),
+        comRetry(() => carregarTransacoes(desde)),
+      ])
+      const [or, me, iv] = await Promise.all([
+        comRetry(() => db.from('orcamentos').select().limit(500)),
+        comRetry(() => db.from('metas').select().limit(500)),
+        comRetry(() => db.from('investimentos').select().limit(500)),
       ])
       const p = (pf as Record<string, unknown>[])[0]
       setPerfil(

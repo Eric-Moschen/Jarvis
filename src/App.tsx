@@ -26,9 +26,25 @@ function RequireAuth({ children }: { children: ReactNode }) {
 }
 
 function PerfilGate({ children }: { children: ReactNode }) {
-  const { loading, error, perfil } = useFinance()
+  const { loading, error, perfil, reload } = useFinance()
   if (loading) return <LoadingScreen />
-  if (!error && !perfil) return <Onboarding />
+  // Sem os dados carregados não dá para saber o tipo da conta: mostra o erro em vez de abrir o painel.
+  if (error) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-bg px-6 text-center">
+        <p className="text-ink font-medium">Não consegui carregar seus dados.</p>
+        <p className="text-sm text-soft max-w-sm">{error}</p>
+        <button
+          type="button"
+          onClick={() => void reload()}
+          className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-bg hover:opacity-90"
+        >
+          Tentar de novo
+        </button>
+      </div>
+    )
+  }
+  if (!perfil) return <Onboarding />
   return <>{children}</>
 }
 

@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:local": "vite --mode local",
+    "build:local": "tsc -b && vite build --mode local",
+    "server": "npm --prefix server run dev"
   },
   "dependencies": {
     "lucide-react": "^0.523.0",
