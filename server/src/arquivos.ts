@@ -5,7 +5,7 @@ import path from 'node:path'
 import express, { Router, type Response } from 'express'
 import type { Banco } from './database.js'
 import { config } from './config.js'
-import { exigeLogin, type ReqLogada } from './auth.js'
+import { exigeLogin(banco), type ReqLogada } from './auth.js'
 
 const RAIZ = path.resolve(config.uploadsDir)
 const MAX = 50 * 1024 * 1024
@@ -45,7 +45,7 @@ export function rotasArquivos(banco: Banco, urlBase: () => string) {
     updatedAt: l.criado_em,
   })
 
-  r.post('/object/:bucket/*', exigeLogin, express.raw({ type: () => true, limit: MAX }), async (req, res, next) => {
+  r.post('/object/:bucket/*', exigeLogin(banco), express.raw({ type: () => true, limit: MAX }), async (req, res, next) => {
     try {
       const { userId } = req as ReqLogada
       const bucket = bucketDe(req.params.bucket)
@@ -67,7 +67,7 @@ export function rotasArquivos(banco: Banco, urlBase: () => string) {
     }
   })
 
-  r.delete('/object/:bucket/*', exigeLogin, async (req, res, next) => {
+  r.delete('/object/:bucket/*', exigeLogin(banco), async (req, res, next) => {
     try {
       const { userId } = req as ReqLogada
       const bucket = bucketDe(req.params.bucket)
@@ -81,7 +81,7 @@ export function rotasArquivos(banco: Banco, urlBase: () => string) {
     }
   })
 
-  r.get('/list/:bucket', exigeLogin, async (req, res, next) => {
+  r.get('/list/:bucket', exigeLogin(banco), async (req, res, next) => {
     try {
       const { userId } = req as ReqLogada
       const bucket = bucketDe(req.params.bucket)
@@ -98,7 +98,7 @@ export function rotasArquivos(banco: Banco, urlBase: () => string) {
     }
   })
 
-  r.post('/sign', exigeLogin, express.json(), async (req, res, next) => {
+  r.post('/sign', exigeLogin(banco), express.json(), async (req, res, next) => {
     try {
       const { userId } = req as ReqLogada
       const p = nomeSeguro(String(req.body?.path ?? ''))
