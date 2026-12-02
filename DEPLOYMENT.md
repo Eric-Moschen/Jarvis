@@ -2,7 +2,7 @@
 
 A implantação usa dois projetos Vercel ligados ao mesmo repositório:
 - **Frontend**: Root Directory `.`, framework Vite, build `npm run build`, output `dist`.
-- **API**: Root Directory `server`, framework Other, build `npm run build`. O arquivo `server/api/index.ts` expõe o Express como Vercel Function.
+- **API**: Root Directory `server`, Framework Preset Express. A Vercel detecta automaticamente `src/index.ts`, que exporta a aplicação Express. Não adicione rewrites nem uma pasta `api/`.
 
 ## 1. Preparar o Supabase
 
