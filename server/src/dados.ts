@@ -2,7 +2,7 @@
 // Toda consulta leva "user_id = usuário logado": ninguém lê, altera ou apaga dado de outra pessoa.
 import { Router } from 'express'
 import type { Banco, Linha } from './database.js'
-import { exigeLogin(banco), type ReqLogada } from './auth.js'
+import { exigeLogin, type ReqLogada } from './auth.js'
 import { ErroDados, aplicarRegras, coluna, linhaParaGravar, tabela, valorDe } from './tabelas.js'
 
 const MAX_LINHAS = 1000

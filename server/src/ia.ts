@@ -2,7 +2,7 @@
 import { Router } from 'express'
 import type { Banco } from './database.js'
 import { config } from './config.js'
-import { exigeLogin(banco), type ReqLogada } from './auth.js'
+import { exigeLogin, type ReqLogada } from './auth.js'
 
 type Ajustes = { imageModel: string; textModel: string; perVisitorDay: number; totalDay: number }
 const PADRAO: Ajustes = { imageModel: 'gpt-image-1', textModel: 'gpt-4o-mini', perVisitorDay: 100, totalDay: 1000 }

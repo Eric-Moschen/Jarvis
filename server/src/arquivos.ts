@@ -5,7 +5,7 @@ import path from 'node:path'
 import express, { Router, type Response } from 'express'
 import type { Banco } from './database.js'
 import { config } from './config.js'
-import { exigeLogin(banco), type ReqLogada } from './auth.js'
+import { exigeLogin, type ReqLogada } from './auth.js'
 
 const RAIZ = path.resolve(config.uploadsDir)
 const MAX = 50 * 1024 * 1024

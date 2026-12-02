@@ -29,7 +29,7 @@ export const config = {
   sqliteFile: env.SQLITE_FILE ?? './data/jarvis.db',
   databaseUrl: env.DATABASE_URL ?? '',
   pgSsl: env.PG_SSL === 'true',
-  supabaseUrl: (env.SUPABASE_URL ?? '').replace(/\\/$/, ''),
+  supabaseUrl: (env.SUPABASE_URL ?? '').replace(/\/$/, ''),
   supabaseAnonKey: env.SUPABASE_ANON_KEY ?? env.SUPABASE_PUBLISHABLE_KEY ?? '',
   supabaseServiceKey: env.SUPABASE_SECRET_KEY ?? env.SUPABASE_SERVICE_ROLE_KEY ?? '',
   isVercel: env.VERCEL === '1',
