@@ -1,134 +1,68 @@
-# Jarvis: gestão financeira pessoal e da empresa
+# Jarvis — gestão financeira pessoal e empresarial
 
-O Jarvis roda de dois jeitos:
+O Jarvis possui dois modos de execução:
 
-| Modo | Banco | Como iniciar |
-| --- | --- | --- |
-| **1dollar** (online) | PostgreSQL da 1dollar | já funciona no site publicado |
-| **Local** (seu computador ou servidor) | **SQLite** ou **PostgreSQL** | `npm run server` + `npm run dev:local` |
+| Modo | Autenticação | Banco | Arquivos |
+| --- | --- | --- | --- |
+| Local | JWT local | SQLite ou PostgreSQL | Disco local |
+| Produção | Supabase Auth | Supabase PostgreSQL | Supabase Storage privado |
 
-No modo local, a pasta `server/` é o servidor próprio do Jarvis: login com senha, banco de dados, comprovantes e IA.
-O site é o mesmo: no modo local, o Vite troca as bibliotecas da 1dollar pelas de `src/local/`, que falam com esse servidor.
+## Desenvolvimento local
 
-## O que você precisa
-
-- [Node.js 20 ou mais novo](https://nodejs.org) (o instalador traz o `npm`)
-- Para PostgreSQL: o PostgreSQL 14 ou mais novo instalado (ou em Docker)
-
-## 1. Baixar e instalar
+Requisitos: Node.js 20+.
 
 ```bash
-git clone https://github.com/Eric-Moschen/Jarvis.git
-cd Jarvis
 npm install
 npm --prefix server install
+npm run server
+npm run dev:local
 ```
 
-No Windows, `npm --prefix server install` funciona igual no PowerShell.
+O backend local inicia em `http://127.0.0.1:3333` e o frontend em `http://localhost:5173`.
 
-## 2. Configurar o servidor
-
-Copie o arquivo de exemplo:
-
-```bash
-cp server/.env.example server/.env        # Linux / macOS
-copy server\.env.example server\.env      # Windows
-```
-
-Abra `server/.env` e troque `JWT_SECRET` por um texto aleatório. Para gerar um:
-
-```bash
-node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
-```
-
-### Opção A: SQLite (mais simples, nada para instalar)
-
-Deixe no `server/.env`:
+Copie `server/.env.example` para `server/.env`. Por padrão, o modo local usa SQLite:
 
 ```env
 DB_CLIENT=sqlite
 SQLITE_FILE=./data/jarvis.db
 ```
 
-O arquivo `server/data/jarvis.db` e todas as tabelas são criados sozinhos na primeira vez.
-**Backup:** com o servidor parado, copie o arquivo `jarvis.db` e a pasta `server/uploads`.
+Para usar PostgreSQL local, configure `DB_CLIENT=postgres`, `DATABASE_URL` e `PG_SSL=false`.
 
-### Opção B: PostgreSQL
-
-1. Crie o usuário e o banco (no `psql` como administrador):
-
-   ```sql
-   CREATE USER jarvis WITH PASSWORD 'troque-esta-senha';
-   CREATE DATABASE jarvis OWNER jarvis;
-   ```
-
-   Com Docker, isso é uma linha:
-
-   ```bash
-   docker run -d --name jarvis-pg -e POSTGRES_USER=jarvis -e POSTGRES_PASSWORD=troque-esta-senha -e POSTGRES_DB=jarvis -p 5432:5432 postgres:16
-   ```
-
-2. No `server/.env`:
-
-   ```env
-   DB_CLIENT=postgres
-   DATABASE_URL=postgres://jarvis:troque-esta-senha@localhost:5432/jarvis
-   PG_SSL=false
-   ```
-
-   Em banco na nuvem que exige SSL (Neon, Render, RDS...), use `PG_SSL=true`.
-
-3. As tabelas são criadas sozinhas ao iniciar o servidor (arquivo `server/db/schema.postgres.sql`).
-   **Backup:** `pg_dump -U jarvis jarvis > backup.sql` e a pasta `server/uploads`.
-
-## 3. Rodar
-
-Em dois terminais, na pasta do projeto:
-
-```bash
-npm run server      # servidor em http://127.0.0.1:3333
-npm run dev:local   # site em http://localhost:5173
-```
-
-Abra http://localhost:5173, crie sua conta e escolha Pessoal, Empresa ou as duas.
-
-**Usar como "programa" (um processo só):**
+Build e execução como um único serviço local:
 
 ```bash
 npm run build:local
 npm --prefix server start
 ```
 
-Depois disso, o site inteiro abre em http://127.0.0.1:3333.
+## Produção
 
-## 4. Configurações úteis (`server/.env`)
+A produção utiliza **dois projetos Vercel** conectados ao mesmo repositório:
 
-| Variável | Para que serve |
-| --- | --- |
-| `ALLOW_SIGNUP=false` | Depois de criar sua conta, impede novos cadastros |
-| `SESSION_HOURS=12` | Horas até a sessão expirar |
-| `HOST=127.0.0.1` | Só este computador acessa. Use `0.0.0.0` para abrir na rede (de preferência atrás de HTTPS) |
-| `OPENAI_API_KEY=sk-...` | Liga a IA do Jarvis (leitura de comprovantes e conversa livre) |
-| `ADMIN_EMAILS=voce@email.com` | Quem pode trocar a chave da IA pela tela "Configurar IA" |
-| `UPLOADS_DIR=./uploads` | Pasta onde ficam os comprovantes |
+- Frontend: Root Directory `.`, build `npm run build`, output `dist`.
+- API: Root Directory `server`, build `npm run build`, função Express em `server/api/index.ts`.
 
-**Esqueci a senha:** no modo local não há envio de e-mail. Peça "Esqueci a senha" na tela de login e o link de nova senha aparece no terminal do servidor (vale 30 minutos).
+O backend usa Supabase Auth para validar tokens, PostgreSQL para persistência e Storage privado para comprovantes. A chave privilegiada do Supabase e a chave da OpenAI permanecem exclusivamente nas variáveis de ambiente do projeto de API.
 
-## Segurança no modo local
+O procedimento de configuração, variáveis, SQL inicial, bucket e checklist está em [DEPLOYMENT.md](./DEPLOYMENT.md).
 
-- Cada consulta ao banco leva o usuário logado: ninguém lê, altera ou apaga dados de outra conta.
-- Senhas guardadas com scrypt e sal próprio; sessão com token assinado que expira.
-- Só colunas conhecidas são aceitas (sem SQL livre) e todos os valores vão como parâmetros.
-- Pessoal/Empresa da conta é aplicado pelo servidor, e não é possível usar o cartão de outra pessoa.
-- Limite de tentativas de login, comprovantes privados com link assinado que expira.
-- Login com Google, GitHub e Apple só existe no modo 1dollar; no local é e-mail e senha.
+## Segurança e isolamento de dados
+
+- O backend valida os tokens com Supabase Auth e deriva o `user_id` da identidade validada; não aceita proprietário informado pelo navegador.
+- As rotas de dados restringem consultas pelo usuário autenticado.
+- Comprovantes ficam em bucket privado; uploads e downloads usam URLs assinadas com validação de propriedade.
+- A API usa conexão PostgreSQL privilegiada. Portanto, RLS não substitui as verificações explícitas de propriedade implementadas no backend.
+- Nunca exponha `SUPABASE_SECRET_KEY`, `SUPABASE_SERVICE_ROLE_KEY` ou `OPENAI_API_KEY` em variáveis `VITE_*` ou no repositório.
 
 ## Estrutura
 
 ```
-src/            site (React + Vite + Tailwind)
-src/local/      login, banco, arquivos e IA do modo local
-server/         servidor local (Express)
-server/db/      schema.sqlite.sql e schema.postgres.sql
-database/       schema.sql do modo 1dollar (PostgreSQL com RLS)
+src/                 Frontend React + Vite
+src/local/           Adaptadores locais
+src/production/      Adaptadores Supabase + API Jarvis
+server/src/          API Express, autenticação e regras de negócio
+server/api/          Entry point para Vercel Functions
+server/db/           Schemas e migrations PostgreSQL/SQLite
+DEPLOYMENT.md        Runbook de produção
 ```
