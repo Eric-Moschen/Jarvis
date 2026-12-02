@@ -42,11 +42,28 @@ export function rotasSupabaseStorage(banco: Banco) {
       })
       const token = String(result.token ?? '')
       if (!token) throw erro(502, 'O Storage não retornou um token de upload.')
+      res.json({ signedUrl: result.url ?? result.signedURL ?? '', token, path })
+    } catch (e) { next(e) }
+  })
+
+  r.post('/confirm-upload', async (req, res, next) => {
+    try {
+      const userId = (req as ReqLogada).userId
+      const path = pathSeguro(req.body?.path, userId)
+      const contentType = String(req.body?.contentType ?? '')
+      const size = Number(req.body?.size)
+      if (!TYPES.has(contentType) || !Number.isInteger(size) || size <= 0 || size > MAX_BYTES) throw erro(400, 'Metadados do arquivo inválidos.')
+      const info = await supabaseRequest('/storage/v1/object/info/' + BUCKET + '/' + path.split('/').map(encodeURIComponent).join('/'), {
+        method: 'GET', headers: headers(),
+      })
+      const storedSize = Number(info.metadata?.size ?? info.size ?? 0)
+      const storedType = String(info.metadata?.mimetype ?? info.contentType ?? '')
+      if (storedSize !== size || (storedType && storedType !== contentType)) throw erro(400, 'O arquivo enviado não corresponde aos metadados informados.')
       await banco.query(
         'INSERT INTO arquivos (path, user_id, bucket, tamanho, tipo) VALUES (?, ?, ?, ?, ?) ON CONFLICT (path) DO UPDATE SET tamanho = EXCLUDED.tamanho, tipo = EXCLUDED.tipo',
         [path, userId, 'private', size, contentType],
       )
-      res.json({ signedUrl: result.url ?? result.signedURL ?? '', token, path })
+      res.json({ ok: true })
     } catch (e) { next(e) }
   })
 
@@ -89,8 +106,8 @@ export function rotasSupabaseStorage(banco: Banco) {
       const offset = Math.max(Number(req.query.offset) || 0, 0)
       const prefixPath = userId + '/' + prefix
       const rows = await banco.query(
-        'SELECT path, tamanho, tipo, criado_em FROM arquivos WHERE user_id = ? AND bucket = ? AND path LIKE ? ORDER BY criado_em DESC LIMIT ' + limit + ' OFFSET ' + offset,
-        [userId, 'private', prefixPath.replace(/[\\%_]/g, '\\$&') + '%'],
+        'SELECT path, tamanho, tipo, criado_em FROM arquivos WHERE user_id = ? AND bucket = ? AND substr(path, 1, ?) = ? ORDER BY criado_em DESC LIMIT ' + limit + ' OFFSET ' + offset,
+        [userId, 'private', prefixPath.length, prefixPath],
       )
       res.json({ items: rows.map(row => ({ bucket: 'private', path: row.path, size: Number(row.tamanho), contentType: row.tipo, url: null, createdAt: row.criado_em, updatedAt: row.criado_em })) })
     } catch (e) { next(e) }
