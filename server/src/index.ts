@@ -41,7 +41,7 @@ app.use('/api', (req, res, next) => {
 app.get('/api/health', (_req, res) => res.json({ ok: true, banco: banco.dialeto }))
 app.use('/api', express.json({ limit: '2mb' }))
 app.use('/api/storage', config.isVercel ? rotasSupabaseStorage(banco) : rotasArquivos(banco, () => (process.env.PUBLIC_URL ?? '') + '/api/storage'))
-app.use('/api/auth', rotasAuth(banco))
+if (!config.isVercel) app.use('/api/auth', rotasAuth(banco))
 app.use('/api/db', rotasDados(banco))
 app.use('/api/ai', rotasIA(banco))
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Rota não encontrada.' }))
