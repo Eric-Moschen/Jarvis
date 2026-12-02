@@ -35,7 +35,7 @@ O backend usa uma conexão PostgreSQL direta via Shared Pooler em modo Transacti
 | `OPENAI_API_KEY` | Opcional; chave da OpenAI |
 | `ADMIN_EMAILS` | E-mail(s) de administrador, separados por vírgula |
 
-A secret key privilegiada é exclusiva do backend. Nunca use `SUPABASE_SECRET_KEY` em variáveis `VITE_*`, no frontend ou no Git.
+A secret key privilegiada (formato atual `sb_secret_...`) é exclusiva do backend. Nunca use `SUPABASE_SECRET_KEY` em variáveis `VITE_*`, no frontend ou no Git. O código também aceita a chave legada `service_role` durante a transição.
 
 Após o primeiro deploy, copie o domínio da API, por exemplo `https://jarvis-api.vercel.app`.
 
