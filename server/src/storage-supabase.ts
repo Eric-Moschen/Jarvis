@@ -6,6 +6,13 @@ import { exigeLogin, type ReqLogada } from './auth.js'
 const BUCKET = 'jarvis-receipts'
 const MAX_BYTES = 10 * 1024 * 1024
 const TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
+function magicMatches(type: string, data: Buffer) {
+  if (type === 'application/pdf') return data.subarray(0, 5).toString() === '%PDF-'
+  if (type === 'image/jpeg') return data.length >= 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff
+  if (type === 'image/png') return data.subarray(0, 8).toString('hex') === '89504e470d0a1a0a'
+  if (type === 'image/webp') return data.subarray(0, 4).toString() === 'RIFF' && data.subarray(8, 12).toString() === 'WEBP'
+  return false
+}
 const erro = (status: number, message: string) => Object.assign(new Error(message), { status })
 
 function pathSeguro(value: unknown, userId: string) {
@@ -53,12 +60,15 @@ export function rotasSupabaseStorage(banco: Banco) {
       const contentType = String(req.body?.contentType ?? '')
       const size = Number(req.body?.size)
       if (!TYPES.has(contentType) || !Number.isInteger(size) || size <= 0 || size > MAX_BYTES) throw erro(400, 'Metadados do arquivo inválidos.')
-      const info = await supabaseRequest('/storage/v1/object/info/' + BUCKET + '/' + path.split('/').map(encodeURIComponent).join('/'), {
+      const objectResponse = await fetch(config.supabaseUrl + '/storage/v1/object/authenticated/' + BUCKET + '/' + path.split('/').map(encodeURIComponent).join('/'), {
         method: 'GET', headers: headers(),
       })
-      const storedSize = Number(info.metadata?.size ?? info.size ?? 0)
-      const storedType = String(info.metadata?.mimetype ?? info.contentType ?? '')
-      if (storedSize !== size || (storedType && storedType !== contentType)) throw erro(400, 'O arquivo enviado não corresponde aos metadados informados.')
+      if (!objectResponse.ok) throw erro(400, 'Não foi possível validar o arquivo enviado.')
+      const bytes = Buffer.from(await objectResponse.arrayBuffer())
+      if (bytes.length !== size || bytes.length > MAX_BYTES || !magicMatches(contentType, bytes)) {
+        await supabaseRequest('/storage/v1/object/' + BUCKET, { method: 'DELETE', headers: headers(), body: JSON.stringify({ prefixes: [path] }) }).catch(() => null)
+        throw erro(400, 'O conteúdo do arquivo não corresponde ao tipo declarado ou excede o limite.')
+      }
       await banco.query(
         'INSERT INTO arquivos (path, user_id, bucket, tamanho, tipo) VALUES (?, ?, ?, ?, ?) ON CONFLICT (path) DO UPDATE SET tamanho = EXCLUDED.tamanho, tipo = EXCLUDED.tipo',
         [path, userId, 'private', size, contentType],
