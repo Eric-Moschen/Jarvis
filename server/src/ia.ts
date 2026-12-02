@@ -2,7 +2,7 @@
 import { Router } from 'express'
 import type { Banco } from './database.js'
 import { config } from './config.js'
-import { exigeLogin, type ReqLogada } from './auth.js'
+import { exigeLogin(banco), type ReqLogada } from './auth.js'
 
 type Ajustes = { imageModel: string; textModel: string; perVisitorDay: number; totalDay: number }
 const PADRAO: Ajustes = { imageModel: 'gpt-image-1', textModel: 'gpt-4o-mini', perVisitorDay: 100, totalDay: 1000 }
@@ -12,7 +12,7 @@ const hoje = () => new Date().toISOString().slice(0, 10)
 
 export function rotasIA(banco: Banco) {
   const r = Router()
-  r.use(exigeLogin)
+  r.use(exigeLogin(banco))
 
   async function lerConfig(chave: string) {
     const [l] = await banco.query('SELECT valor FROM config WHERE chave = ?', [chave])
