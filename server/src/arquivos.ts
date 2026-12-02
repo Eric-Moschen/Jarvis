@@ -45,7 +45,7 @@ export function rotasArquivos(banco: Banco, urlBase: () => string) {
     updatedAt: l.criado_em,
   })
 
-  r.post('/object/:bucket/*', exigeLogin, express.raw({ type: () => true, limit: MAX }), async (req, res, next) => {
+  r.post('/object/:bucket/*', exigeLogin(banco), express.raw({ type: () => true, limit: MAX }), async (req, res, next) => {
     try {
       const { userId } = req as ReqLogada
       const bucket = bucketDe(req.params.bucket)
@@ -67,7 +67,7 @@ export function rotasArquivos(banco: Banco, urlBase: () => string) {
     }
   })
 
-  r.delete('/object/:bucket/*', exigeLogin, async (req, res, next) => {
+  r.delete('/object/:bucket/*', exigeLogin(banco), async (req, res, next) => {
     try {
       const { userId } = req as ReqLogada
       const bucket = bucketDe(req.params.bucket)
@@ -81,7 +81,7 @@ export function rotasArquivos(banco: Banco, urlBase: () => string) {
     }
   })
 
-  r.get('/list/:bucket', exigeLogin, async (req, res, next) => {
+  r.get('/list/:bucket', exigeLogin(banco), async (req, res, next) => {
     try {
       const { userId } = req as ReqLogada
       const bucket = bucketDe(req.params.bucket)
@@ -98,7 +98,7 @@ export function rotasArquivos(banco: Banco, urlBase: () => string) {
     }
   })
 
-  r.post('/sign', exigeLogin, express.json(), async (req, res, next) => {
+  r.post('/sign', exigeLogin(banco), express.json(), async (req, res, next) => {
     try {
       const { userId } = req as ReqLogada
       const p = nomeSeguro(String(req.body?.path ?? ''))

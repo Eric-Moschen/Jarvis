@@ -12,7 +12,7 @@ const hoje = () => new Date().toISOString().slice(0, 10)
 
 export function rotasIA(banco: Banco) {
   const r = Router()
-  r.use(exigeLogin)
+  r.use(exigeLogin(banco))
 
   async function lerConfig(chave: string) {
     const [l] = await banco.query('SELECT valor FROM config WHERE chave = ?', [chave])

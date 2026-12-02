@@ -26,6 +26,7 @@ export async function upload(file: File | Blob, options: { private?: boolean; pa
   })
   const { error } = await supabase.storage.from('jarvis-receipts').uploadToSignedUrl(objectPath, token, file, { contentType: file.type || 'application/octet-stream', upsert: options.upsert ?? false })
   if (error) throw error
+  await api('/confirm-upload', 'POST', { path: objectPath, contentType: file.type || 'application/octet-stream', size: file.size })
   return { bucket: 'private' as const, path: objectPath, size: file.size, contentType: file.type, url: null, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() } satisfies StoredFile
 }
 export async function remove(path: string) { await api('/object', 'DELETE', { path }) }

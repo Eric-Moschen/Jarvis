@@ -82,11 +82,33 @@ export function lerSessao(req: Request): { userId: string; email: string } | nul
   }
 }
 
-export function exigeLogin(req: Request, res: Response, next: NextFunction) {
-  const s = lerSessao(req)
-  if (!s) return res.status(401).json({ error: 'Entre na sua conta para continuar.' })
-  Object.assign(req, s)
-  next()
+export function exigeLogin(banco?: Banco) {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    const authorization = req.headers.authorization
+    if (config.supabaseUrl && config.supabaseAnonKey) {
+      if (!authorization?.startsWith('Bearer ')) return res.status(401).json({ error: 'Entre na sua conta para continuar.' })
+      try {
+        const response = await fetch(config.supabaseUrl + '/auth/v1/user', {
+          headers: { apikey: config.supabaseAnonKey, authorization },
+        })
+        if (!response.ok) return res.status(401).json({ error: 'Sessão inválida ou expirada.' })
+        const user = await response.json() as { id?: string; email?: string; user_metadata?: { name?: string; full_name?: string } }
+        if (!user.id || !user.email) return res.status(401).json({ error: 'Sessão inválida.' })
+        if (banco) {
+          await banco.query(
+            'INSERT INTO usuarios (id, email, nome, senha_hash) VALUES (?, ?, ?, NULL) ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email, nome = COALESCE(EXCLUDED.nome, usuarios.nome)',
+            [user.id, user.email.toLowerCase(), user.user_metadata?.name ?? user.user_metadata?.full_name ?? null],
+          )
+        }
+        Object.assign(req, { userId: user.id, email: user.email })
+        return next()
+      } catch (e) { return next(e) }
+    }
+    const session = lerSessao(req)
+    if (!session) return res.status(401).json({ error: 'Entre na sua conta para continuar.' })
+    Object.assign(req, session)
+    next()
+  }
 }
 
 export function rotasAuth(banco: Banco) {
@@ -129,7 +151,7 @@ export function rotasAuth(banco: Banco) {
 
   r.post('/signout', (_req, res) => res.json({ ok: true }))
 
-  r.get('/me', exigeLogin, async (req, res, next) => {
+  r.get('/me', exigeLogin(banco), async (req, res, next) => {
     try {
       const [u] = await banco.query('SELECT id, email, nome FROM usuarios WHERE id = ?', [(req as ReqLogada).userId])
       if (!u) return res.status(401).json({ error: 'Sessão expirada. Entre de novo.' })
@@ -139,7 +161,7 @@ export function rotasAuth(banco: Banco) {
     }
   })
 
-  r.patch('/me', exigeLogin, async (req, res, next) => {
+  r.patch('/me', exigeLogin(banco), async (req, res, next) => {
     try {
       const nome = typeof req.body?.name === 'string' ? req.body.name.trim().slice(0, 120) : ''
       if (!nome) throw erro(400, 'Informe seu nome.')

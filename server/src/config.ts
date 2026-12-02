@@ -6,6 +6,7 @@ const env = process.env
 function segredo() {
   const s = env.JWT_SECRET?.trim()
   if (s && s.length >= 32) return s
+  if (env.SUPABASE_URL && (env.SUPABASE_ANON_KEY || env.SUPABASE_PUBLISHABLE_KEY)) return crypto.randomBytes(48).toString('hex')
   if (env.NODE_ENV === 'production') {
     throw new Error('Defina JWT_SECRET no arquivo .env com pelo menos 32 caracteres antes de rodar em produção.')
   }
@@ -28,6 +29,10 @@ export const config = {
   sqliteFile: env.SQLITE_FILE ?? './data/jarvis.db',
   databaseUrl: env.DATABASE_URL ?? '',
   pgSsl: env.PG_SSL === 'true',
+  supabaseUrl: (env.SUPABASE_URL ?? '').replace(/\/$/, ''),
+  supabaseAnonKey: env.SUPABASE_ANON_KEY ?? env.SUPABASE_PUBLISHABLE_KEY ?? '',
+  supabaseServiceKey: env.SUPABASE_SECRET_KEY ?? env.SUPABASE_SERVICE_ROLE_KEY ?? '',
+  isVercel: env.VERCEL === '1',
   jwtSecret: segredo(),
   /** Tempo de sessão em horas. */
   sessaoHoras: Number(env.SESSION_HOURS ?? 12),

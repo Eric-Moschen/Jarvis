@@ -13,7 +13,7 @@ type Filtro = { column: unknown; op: unknown; value: unknown }
 export function rotasDados(banco: Banco) {
   const r = Router()
 
-  r.post('/:tabela', exigeLogin, async (req, res, next) => {
+  r.post('/:tabela', exigeLogin(banco), async (req, res, next) => {
     try {
       const userId = (req as ReqLogada).userId
       const nome = req.params.tabela

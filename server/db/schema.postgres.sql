@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
   id text PRIMARY KEY,
   email text NOT NULL UNIQUE CHECK (char_length(email) <= 200),
   nome text CHECK (nome IS NULL OR char_length(nome) <= 120),
-  senha_hash text NOT NULL,
+  senha_hash text,
   criado_em timestamptz NOT NULL DEFAULT now()
 );
 
@@ -137,3 +137,19 @@ CREATE TABLE IF NOT EXISTS ia_uso (
   qtd integer NOT NULL DEFAULT 0,
   PRIMARY KEY (user_id, dia)
 );
+
+-- Todas as tabelas públicas são acessadas exclusivamente pela API autenticada.
+-- A API usa uma conexão de servidor privilegiada e aplica filtros explícitos por user_id.
+-- RLS impede acesso direto via publishable/anon key do navegador.
+ALTER TABLE usuarios ENABLE ROW LEVEL SECURITY;
+ALTER TABLE senha_tokens ENABLE ROW LEVEL SECURITY;
+ALTER TABLE perfis ENABLE ROW LEVEL SECURITY;
+ALTER TABLE cartoes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE transacoes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE contas ENABLE ROW LEVEL SECURITY;
+ALTER TABLE orcamentos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE metas ENABLE ROW LEVEL SECURITY;
+ALTER TABLE investimentos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE arquivos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE config ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ia_uso ENABLE ROW LEVEL SECURITY;
