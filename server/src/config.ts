@@ -6,7 +6,7 @@ const env = process.env
 function segredo() {
   const s = env.JWT_SECRET?.trim()
   if (s && s.length >= 32) return s
-  if (env.NODE_ENV === 'production') {
+  if (env.NODE_ENV === 'production' && !(env.SUPABASE_URL && (env.SUPABASE_ANON_KEY || env.SUPABASE_PUBLISHABLE_KEY))) {
     throw new Error('Defina JWT_SECRET no arquivo .env com pelo menos 32 caracteres antes de rodar em produção.')
   }
   console.warn('[aviso] JWT_SECRET ausente ou curto: usando um segredo temporário. Todos saem da conta quando o servidor reinicia.')
@@ -29,7 +29,7 @@ export const config = {
   databaseUrl: env.DATABASE_URL ?? '',
   pgSsl: env.PG_SSL === 'true',
   supabaseUrl: (env.SUPABASE_URL ?? '').replace(/\\/$/, ''),
-  supabaseAnonKey: env.SUPABASE_ANON_KEY ?? '',
+  supabaseAnonKey: env.SUPABASE_ANON_KEY ?? env.SUPABASE_PUBLISHABLE_KEY ?? '',
   supabaseServiceKey: env.SUPABASE_SECRET_KEY ?? env.SUPABASE_SERVICE_ROLE_KEY ?? '',
   isVercel: env.VERCEL === '1',
   jwtSecret: segredo(),
