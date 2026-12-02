@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
   id text PRIMARY KEY,
   email text NOT NULL UNIQUE CHECK (char_length(email) <= 200),
   nome text CHECK (nome IS NULL OR char_length(nome) <= 120),
-  senha_hash text NOT NULL,
+  senha_hash text,
   criado_em timestamptz NOT NULL DEFAULT now()
 );
 
