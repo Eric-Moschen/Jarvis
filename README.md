@@ -41,7 +41,7 @@ npm --prefix server start
 A produção utiliza **dois projetos Vercel** conectados ao mesmo repositório:
 
 - Frontend: Root Directory `.`, build `npm run build`, output `dist`.
-- API: Root Directory `server`, build `npm run build`, função Express em `server/api/index.ts`.
+- API: Root Directory `server`, framework Express detectado automaticamente. A entrada é `server/src/index.ts`.
 
 O backend usa Supabase Auth para validar tokens, PostgreSQL para persistência e Storage privado para comprovantes. A chave privilegiada do Supabase e a chave da OpenAI permanecem exclusivamente nas variáveis de ambiente do projeto de API.
 
