@@ -23,7 +23,8 @@ function pathSeguro(value: unknown, userId: string) {
 }
 function headers() {
   if (!config.supabaseUrl || !config.supabaseServiceKey) throw erro(503, 'Storage do Supabase não configurado no servidor.')
-  return { apikey: config.supabaseServiceKey, authorization: 'Bearer ' + config.supabaseServiceKey, 'content-type': 'application/json' }
+  const key = config.supabaseServiceKey
+  return { apikey: key, ...(key.startsWith('sb_secret_') ? {} : { authorization: 'Bearer ' + key }), 'content-type': 'application/json' }
 }
 async function supabaseRequest(path: string, init: RequestInit) {
   const response = await fetch(config.supabaseUrl + path, init)
