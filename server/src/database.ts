@@ -62,7 +62,22 @@ async function abrirPostgres(url: string): Promise<Banco> {
   types.setTypeParser(1700, (v: string) => Number(v))
   types.setTypeParser(20, (v: string) => Number(v))
   types.setTypeParser(1184, (v: string) => new Date(v).toISOString())
-  const pool = new Pool({ connectionString: url, max: config.isVercel ? 1 : 10, ssl: config.pgSsl ? { rejectUnauthorized: true } : undefined })
+  const ca = process.env.SUPABASE_CA_CERT
+
+if (config.isVercel && config.pgSsl && !ca) {
+  throw new Error('SUPABASE_CA_CERT não configurado')
+}
+
+const pool = new Pool({
+  connectionString: url,
+  max: config.isVercel ? 1 : 10,
+  ssl: config.pgSsl
+    ? {
+        ca,
+        rejectUnauthorized: true
+      }
+    : undefined
+})
   if (!config.isVercel) await pool.query(fs.readFileSync(path.join(SCHEMA_DIR, 'schema.postgres.sql'), 'utf8'))
 
   // Troca os "?" por $1, $2... (o servidor nunca põe "?" dentro de textos do SQL).
