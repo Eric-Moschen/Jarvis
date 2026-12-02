@@ -52,6 +52,7 @@ export async function signUp(input: { email: string; password: string; name?: st
   if (error) throw error
   const user = mapUser(data.user)
   publish(data.session ? user : null)
+  ready = Promise.resolve(data.session ? user : null)
   if (!data.session) throw new Error('Cadastro iniciado. Confirme seu e-mail para entrar.')
   return user as AuthUser
 }
