@@ -151,7 +151,7 @@ export function rotasAuth(banco: Banco) {
 
   r.post('/signout', (_req, res) => res.json({ ok: true }))
 
-  r.get('/me', exigeLogin, async (req, res, next) => {
+  r.get('/me', exigeLogin(banco), async (req, res, next) => {
     try {
       const [u] = await banco.query('SELECT id, email, nome FROM usuarios WHERE id = ?', [(req as ReqLogada).userId])
       if (!u) return res.status(401).json({ error: 'Sessão expirada. Entre de novo.' })
@@ -161,7 +161,7 @@ export function rotasAuth(banco: Banco) {
     }
   })
 
-  r.patch('/me', exigeLogin, async (req, res, next) => {
+  r.patch('/me', exigeLogin(banco), async (req, res, next) => {
     try {
       const nome = typeof req.body?.name === 'string' ? req.body.name.trim().slice(0, 120) : ''
       if (!nome) throw erro(400, 'Informe seu nome.')
