@@ -6,7 +6,8 @@ const env = process.env
 function segredo() {
   const s = env.JWT_SECRET?.trim()
   if (s && s.length >= 32) return s
-  if (env.NODE_ENV === 'production' && !(env.SUPABASE_URL && (env.SUPABASE_ANON_KEY || env.SUPABASE_PUBLISHABLE_KEY))) {
+  if (env.SUPABASE_URL && (env.SUPABASE_ANON_KEY || env.SUPABASE_PUBLISHABLE_KEY)) return crypto.randomBytes(48).toString('hex')
+  if (env.NODE_ENV === 'production') {
     throw new Error('Defina JWT_SECRET no arquivo .env com pelo menos 32 caracteres antes de rodar em produção.')
   }
   console.warn('[aviso] JWT_SECRET ausente ou curto: usando um segredo temporário. Todos saem da conta quando o servidor reinicia.')
