@@ -2,7 +2,7 @@
 // Toda consulta leva "user_id = usuário logado": ninguém lê, altera ou apaga dado de outra pessoa.
 import { Router } from 'express'
 import type { Banco, Linha } from './database.js'
-import { exigeLogin, type ReqLogada } from './auth.js'
+import { exigeLogin(banco), type ReqLogada } from './auth.js'
 import { ErroDados, aplicarRegras, coluna, linhaParaGravar, tabela, valorDe } from './tabelas.js'
 
 const MAX_LINHAS = 1000
@@ -13,7 +13,7 @@ type Filtro = { column: unknown; op: unknown; value: unknown }
 export function rotasDados(banco: Banco) {
   const r = Router()
 
-  r.post('/:tabela', exigeLogin, async (req, res, next) => {
+  r.post('/:tabela', exigeLogin(banco), async (req, res, next) => {
     try {
       const userId = (req as ReqLogada).userId
       const nome = req.params.tabela
