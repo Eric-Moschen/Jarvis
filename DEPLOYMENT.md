@@ -1,0 +1,77 @@
+# Deploy de produção — Jarvis
+
+A implantação usa dois projetos Vercel ligados ao mesmo repositório:
+- **Frontend**: Root Directory `.`, framework Vite, build `npm run build`, output `dist`.
+- **API**: Root Directory `server`, framework Other, build `npm run build`. O arquivo `server/api/index.ts` expõe o Express como Vercel Function.
+
+## 1. Preparar o Supabase
+
+1. Crie um projeto Supabase novo.
+2. No SQL Editor, execute o conteúdo completo de `server/db/schema.postgres.sql`.
+3. Execute depois `server/db/migrations/001_supabase_auth.sql`.
+4. Crie um bucket chamado `jarvis-receipts`, **Private**, com limite de 10 MB e MIME types permitidos: `application/pdf`, `image/jpeg`, `image/png`, `image/webp`.
+5. Em Authentication → Providers, habilite Email. Configure Site URL e Redirect URLs com o domínio do frontend Vercel, incluindo `https://SEU-FRONTEND.vercel.app/**`.
+6. Configure SMTP próprio para envio confiável de confirmação e recuperação de senha. O SMTP padrão do Supabase tem limites e não é indicado para produção.
+
+O backend usa uma conexão PostgreSQL direta via Shared Pooler em modo Transaction (porta 6543). A API não executa schema/migrations durante cold start. A migração SQL deve ser aplicada antes do primeiro deploy.
+
+## 2. Projeto Vercel — API
+
+- Importar o repositório `Eric-Moschen/Jarvis`.
+- Root Directory: `server`.
+- Build Command: `npm run build`.
+- Adicionar estas variáveis em Production:
+
+| Variável | Valor |
+| --- | --- |
+| `DB_CLIENT` | `postgres` |
+| `DATABASE_URL` | Connection string do Supabase Shared Pooler (Transaction, porta 6543) |
+| `PG_SSL` | `true` |
+| `SUPABASE_URL` | Project URL |
+| `SUPABASE_ANON_KEY` | Publishable/anon key |
+| `SUPABASE_SECRET_KEY` | Secret key privilegiada do Supabase |
+| `APP_ORIGIN` | URL final do frontend Vercel |
+| `OPENAI_API_KEY` | Opcional; chave da OpenAI |
+| `ADMIN_EMAILS` | E-mail(s) de administrador, separados por vírgula |
+
+A secret key privilegiada é exclusiva do backend. Nunca use `SUPABASE_SECRET_KEY` em variáveis `VITE_*`, no frontend ou no Git.
+
+Após o primeiro deploy, copie o domínio da API, por exemplo `https://jarvis-api.vercel.app`.
+
+## 3. Projeto Vercel — Frontend
+
+- Criar outro projeto Vercel a partir do mesmo repositório.
+- Root Directory: `.`.
+- Framework Preset: Vite.
+- Build Command: `npm run build`.
+- Output Directory: `dist`.
+- Adicionar em Production:
+
+| Variável | Valor |
+| --- | --- |
+| `VITE_API_URL` | URL da API, sem `/api` |
+| `VITE_SUPABASE_URL` | Project URL |
+| `VITE_SUPABASE_ANON_KEY` | Publishable/anon key |
+
+Fazer redeploy do frontend após cadastrar as variáveis. Atualizar `APP_ORIGIN` no projeto da API com o domínio real do frontend.
+
+## 4. Limites e segurança
+
+- O bucket de comprovantes é privado. O frontend solicita URLs assinadas à API e envia o arquivo diretamente ao Supabase Storage; o arquivo não passa pelo limite de payload da Vercel Function.
+- O limite implementado é 10 MB e PDF/JPEG/PNG/WebP.
+- A API valida o JWT via Supabase Auth e usa o UUID autenticado como `user_id`. Não confia em `user_id` enviado pelo cliente.
+- O backend usa uma chave privilegiada para operações de Storage e uma conexão PostgreSQL direta. Essas operações não são protegidas automaticamente por RLS; as rotas verificam explicitamente o proprietário e filtram as consultas por usuário. Não remova essas verificações.
+- O modo local `npm run server` + `npm run dev:local` continua usando JWT local, SQLite/PostgreSQL e arquivos em disco.
+- Rate limiting de autenticação do modo local é em memória; limites de IA e proteção contra abuso precisam de uma camada compartilhada antes de expor cadastro público em escala.
+- Não há migração de contas antigas nesta entrega. Como o projeto foi definido para iniciar sem dados, as contas devem ser criadas novamente via Supabase Auth.
+
+## 5. Checklist pós-deploy
+
+- [ ] Testar cadastro e confirmação de e-mail.
+- [ ] Testar login/logout e persistência de sessão.
+- [ ] Testar redefinição de senha via e-mail.
+- [ ] Testar criação/leitura/edição/exclusão de dados financeiros.
+- [ ] Testar upload, geração de link temporário e exclusão de comprovante.
+- [ ] Confirmar que um usuário não acessa IDs/caminhos de outro usuário.
+- [ ] Testar endpoint `/api/health`.
+- [ ] Conferir logs da Vercel e do Supabase.
