@@ -19,7 +19,8 @@ O backend usa uma conexão PostgreSQL direta via Shared Pooler em modo Transacti
 
 - Importar o repositório `Eric-Moschen/Jarvis`.
 - Root Directory: `server`.
-- Build Command: `npm run build`.
+- Framework Preset: Express (detecção automática).
+- Mantenha o Build Command padrão da Vercel; o backend exporta o app em `src/index.ts`.
 - Adicionar estas variáveis em Production:
 
 | Variável | Valor |
