@@ -7,6 +7,7 @@ import { abrirBanco } from './database.js'
 import { rotasAuth } from './auth.js'
 import { rotasDados } from './dados.js'
 import { rotasArquivos } from './arquivos.js'
+import { rotasSupabaseStorage } from './storage-supabase.js'
 import { rotasIA } from './ia.js'
 import { ErroDados } from './tabelas.js'
 
@@ -38,8 +39,8 @@ app.use('/api', (req, res, next) => {
 })
 
 app.get('/api/health', (_req, res) => res.json({ ok: true, banco: banco.dialeto }))
-app.use('/api/storage', rotasArquivos(banco, () => (process.env.PUBLIC_URL ?? '') + '/api/storage'))
 app.use('/api', express.json({ limit: '2mb' }))
+app.use('/api/storage', config.isVercel ? rotasSupabaseStorage(banco) : rotasArquivos(banco, () => (process.env.PUBLIC_URL ?? '') + '/api/storage'))
 app.use('/api/auth', rotasAuth(banco))
 app.use('/api/db', rotasDados(banco))
 app.use('/api/ai', rotasIA(banco))
@@ -47,7 +48,7 @@ app.use('/api', (_req, res) => res.status(404).json({ error: 'Rota não encontra
 
 // Depois do "npm run build:local", o servidor também entrega o site pronto (pasta dist).
 const site = path.resolve(process.env.STATIC_DIR ?? '../dist')
-if (fs.existsSync(path.join(site, 'index.html'))) {
+if (!config.isVercel && fs.existsSync(path.join(site, 'index.html'))) {
   app.use(express.static(site, { index: false, maxAge: '1h' }))
   app.get('*', (_req, res) => res.sendFile(path.join(site, 'index.html')))
 }
@@ -71,14 +72,13 @@ app.use((e: any, _req: Request, res: Response, _next: NextFunction) => {
   res.status(500).json({ error: 'Algo deu errado no servidor. Tente de novo.' })
 })
 
-const servidor = app.listen(config.porta, config.host, () => {
-  console.log(`Jarvis rodando em http://${config.host}:${config.porta} com ${banco.dialeto === 'postgres' ? 'PostgreSQL' : 'SQLite (' + config.sqliteFile + ')'}`)
-})
-
-const sair = async () => {
-  servidor.close()
-  await banco.fechar()
-  process.exit(0)
+if (!config.isVercel) {
+  const servidor = app.listen(config.porta, config.host, () => {
+    console.log(`Jarvis rodando em http://${config.host}:${config.porta} com ${banco.dialeto === 'postgres' ? 'PostgreSQL' : 'SQLite (' + config.sqliteFile + ')'}`)
+  })
+  const sair = async () => { servidor.close(); await banco.fechar(); process.exit(0) }
+  process.on('SIGINT', sair)
+  process.on('SIGTERM', sair)
 }
-process.on('SIGINT', sair)
-process.on('SIGTERM', sair)
+
+export default app
