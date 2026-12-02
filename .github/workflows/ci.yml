@@ -1,0 +1,36 @@
+name: Jarvis CI
+
+on:
+  push:
+    branches:
+      - main
+      - feat/production-supabase-vercel
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install frontend dependencies
+        run: npm install
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Install backend dependencies
+        working-directory: server
+        run: npm install
+
+      - name: Typecheck backend
+        working-directory: server
+        run: npm run typecheck
