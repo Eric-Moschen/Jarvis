@@ -88,7 +88,7 @@ export function Login() {
     if (authError) setError(authError)
   }, [])
 
-  if (!authLoading && user) return <Navigate to="/" replace />
+  if (!authLoading && user && !resetToken) return <Navigate to="/" replace />
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
