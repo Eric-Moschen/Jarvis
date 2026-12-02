@@ -18,7 +18,11 @@ let ready: Promise<AuthUser | null> | null = null
 const listeners = new Set<(user: AuthUser | null) => void>()
 const publish = (user: AuthUser | null) => { current = user; listeners.forEach((fn) => fn(user)) }
 
-supabase.auth.onAuthStateChange((_event: AuthChangeEvent, session: Session | null) => publish(mapUser(session?.user ?? null)))
+supabase.auth.onAuthStateChange((_event: AuthChangeEvent, session: Session | null) => {
+  const user = mapUser(session?.user ?? null)
+  ready = Promise.resolve(user)
+  publish(user)
+})
 
 export const getAuthToken = async () => (await supabase.auth.getSession()).data.session?.access_token ?? null
 
