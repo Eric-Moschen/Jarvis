@@ -81,7 +81,9 @@ export function Login() {
     loadProviders()
     const params = new URLSearchParams(window.location.search)
     const token = params.get('reset_token')
+    const recovery = new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery'
     if (token) setResetToken(token)
+    else if (recovery) setResetToken('supabase-recovery')
     const authError = lastAuthError()
     if (authError) setError(authError)
   }, [])
