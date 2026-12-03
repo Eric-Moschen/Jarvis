@@ -17,12 +17,13 @@ import Alertas from './pages/Alertas'
 import { Assistente } from './pages/Assistente'
 import { Admin } from './pages/Admin'
 import { Login } from './pages/Login'
+import { SessionTimeout } from './components/SessionTimeout'
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth()
   if (loading) return <LoadingScreen />
   if (!user) return <Navigate to="/login" replace />
-  return <>{children}</>
+  return <SessionTimeout>{children}</SessionTimeout>
 }
 
 function PerfilGate({ children }: { children: ReactNode }) {
