@@ -14,9 +14,15 @@ let ready: Promise<AuthUser | null> | null = null
 const listeners = new Set<(user: AuthUser | null) => void>()
 
 // Dentro de iframes o navegador pode bloquear o armazenamento: a memória garante a sessão até recarregar.
+// Remove tokens persistidos por versões antigas: a autenticação agora é restrita à aba.
+try {
+  localStorage.removeItem(TOKEN_KEY)
+} catch {
+  /* armazenamento legado indisponível */
+}
 function readToken() {
   try {
-    return localStorage.getItem(TOKEN_KEY) ?? memoryToken
+    return sessionStorage.getItem(TOKEN_KEY) ?? memoryToken
   } catch {
     return memoryToken
   }
@@ -24,10 +30,10 @@ function readToken() {
 function writeToken(token: string | null) {
   memoryToken = token
   try {
-    if (token) localStorage.setItem(TOKEN_KEY, token)
-    else localStorage.removeItem(TOKEN_KEY)
+    if (token) sessionStorage.setItem(TOKEN_KEY, token)
+    else sessionStorage.removeItem(TOKEN_KEY)
   } catch {
-    /* segue só em memória */
+    /* segue só em memória; um reload exigirá novo login */
   }
 }
 /** Para o 1dollar Database saber quem está logado. */
@@ -64,9 +70,15 @@ export const signUp = (input: { email: string; password: string; name?: string }
 export const signIn = (input: { email: string; password: string }) => startSession(call('POST', '/signin', input))
 
 export async function signOut() {
-  await call('POST', '/signout').catch(() => {})
-  writeToken(null)
-  setUser(null)
+  try {
+    // Solicita ao servidor a revogação do token atual antes de descartá-lo localmente.
+    await call('POST', '/signout')
+  } finally {
+    // Mesmo sem rede, a credencial desta aba nunca permanece utilizável no cliente.
+    writeToken(null)
+    ready = Promise.resolve(null)
+    setUser(null)
+  }
 }
 
 /** Usuário logado (ou null). Espera a volta de um login social, se houver. */
