@@ -218,6 +218,7 @@ export function Dashboard() {
                     : 'Nenhum investimento registrado'
                 }
               />
+            </Card>
             <Card>
               <Stat
                 label="Faturas dos cartões"
