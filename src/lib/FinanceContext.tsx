@@ -56,9 +56,9 @@ interface FinanceValue {
   savePerfil: (tipo: TipoPerfil, nomeEmpresa?: string | null) => Promise<void>
   all: Lists
   view: Lists
-  addTransacao: (input: TransacaoInput) => Promise<void>
+  addTransacao: (input: TransacaoInput) => Promise<string>
   /** Grava várias transações numa única ida ao banco (ex.: parcelas de uma compra). */
-  addTransacoes: (inputs: TransacaoInput[]) => Promise<void>
+  addTransacoes: (inputs: TransacaoInput[]) => Promise<string[]>
   updateTransacao: (id: string, patch: Partial<TransacaoInput>) => Promise<void>
   removeTransacao: (id: string) => Promise<void>
   /** Apaga todas as parcelas de uma compra parcelada. */
@@ -336,6 +336,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     setAll((s) => ({ ...s, transacoes: sortTransacoes([row, ...s.transacoes]) }))
     try {
       await db.from('transacoes').insert(row)
+      return row.id
     } catch (e) {
       setAll((s) => ({ ...s, transacoes: s.transacoes.filter((t) => t.id !== row.id) }))
       throw toError(e)
@@ -343,12 +344,13 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const addTransacoes = useCallback(async (inputs: TransacaoInput[]) => {
-    if (inputs.length === 0) return
+    if (inputs.length === 0) return []
     const rows: Transacao[] = inputs.map((i) => ({ ...i, id: crypto.randomUUID() }))
     const ids = new Set(rows.map((r) => r.id))
     setAll((s) => ({ ...s, transacoes: sortTransacoes([...rows, ...s.transacoes]) }))
     try {
       await db.from('transacoes').insert(rows)
+      return rows.map((row) => row.id)
     } catch (e) {
       setAll((s) => ({ ...s, transacoes: s.transacoes.filter((t) => !ids.has(t.id)) }))
       throw toError(e)
@@ -479,31 +481,20 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
 
   const pagarConta = useCallback(async (id: string) => {
     const conta = all.contas.find((c) => c.id === id)
-    if (!conta) return
+    if (!conta || conta.status === 'pago') return
+
     const hoje = todayISO()
-    const tx: Transacao = {
-      id: crypto.randomUUID(),
-      tipo: conta.tipo === 'pagar' ? 'despesa' : 'receita',
-      descricao: conta.descricao,
-      valor: conta.valor,
-      data: hoje,
-      categoria: conta.categoria,
-      escopo: conta.escopo,
-      cartao_id: null,
-    }
     setAll((s) => ({
       ...s,
       contas: sortContas(s.contas.map((c) => (c.id === id ? { ...c, status: 'pago', pago_em: hoje } : c))),
-      transacoes: sortTransacoes([tx, ...s.transacoes]),
     }))
+
     try {
       await db.from('contas').update({ status: 'pago', pago_em: hoje }).eq('id', id)
-      await db.from('transacoes').insert(tx)
     } catch (e) {
       setAll((s) => ({
         ...s,
         contas: sortContas(s.contas.map((c) => (c.id === id ? conta : c))),
-        transacoes: s.transacoes.filter((t) => t.id !== tx.id),
       }))
       throw toError(e)
     }

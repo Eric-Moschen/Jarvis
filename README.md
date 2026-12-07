@@ -47,6 +47,16 @@ O backend usa Supabase Auth para validar tokens, PostgreSQL para persistência e
 
 O procedimento de configuração, variáveis, SQL inicial, bucket e checklist está em [DEPLOYMENT.md](./DEPLOYMENT.md).
 
+## Regras financeiras
+
+- **Contas** é um controle de obrigações a pagar/receber. Marcar uma conta como paga atualiza somente o status e a data de pagamento; não cria transação no extrato.
+- **Lançamentos** compõem o extrato financeiro. Ao cadastrar um novo lançamento, a opção de incluí-lo também na aba Contas é opcional e vem desmarcada.
+- Quando habilitada, uma despesa cria uma conta a pagar e uma receita cria uma conta a receber. Descrição, valor, categoria e escopo são herdados; o vencimento inicial usa a data do lançamento.
+- Em lançamentos parcelados, cada parcela gera uma conta correspondente, com sua data e valor. Editar um lançamento existente não cria contas automaticamente.
+- O painel soma as faturas abertas dos cartões visíveis no escopo selecionado, respeitando o ciclo de fechamento de cada cartão.
+
+Detalhes em [docs/FINANCIAL_RULES.md](./docs/FINANCIAL_RULES.md).
+
 ## Segurança e isolamento de dados
 
 - O backend valida os tokens com Supabase Auth e deriva o `user_id` da identidade validada; não aceita proprietário informado pelo navegador.

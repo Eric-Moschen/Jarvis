@@ -23,6 +23,7 @@ import {
   lastMonths,
   monthLabel,
   monthTotals,
+  openInvoice,
   spendByCategory,
 } from '../lib/finance'
 import type { Conta } from '../lib/types'
@@ -77,6 +78,10 @@ export function Dashboard() {
     view.investimentos.length === 0
 
   const totaisAtual = useMemo(() => monthTotals(view.transacoes, mesAtual), [view.transacoes, mesAtual])
+  const totalFaturasCartoes = useMemo(
+    () => view.cartoes.reduce((total, cartao) => total + openInvoice(cartao, view.transacoes).total, 0),
+    [view.cartoes, view.transacoes],
+  )
   const totaisAnterior = useMemo(() => monthTotals(view.transacoes, mesAnterior), [view.transacoes, mesAnterior])
 
   const patrimonio = useMemo(() => {
@@ -189,7 +194,7 @@ export function Dashboard() {
             </div>
           </Card>
 
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
             <Card>
               <Stat
                 label="Saldo do mês"
@@ -212,6 +217,13 @@ export function Dashboard() {
                     ? `${patrimonio.rent >= 0 ? '+' : ''}${patrimonio.rent.toFixed(1)}% sobre ${brl(patrimonio.investido)}`
                     : 'Nenhum investimento registrado'
                 }
+              />
+            <Card>
+              <Stat
+                label="Faturas dos cartões"
+                value={brl(totalFaturasCartoes)}
+                hint="Total em aberto nos ciclos atuais"
+                tone="expense"
               />
             </Card>
           </div>

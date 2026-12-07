@@ -15,7 +15,7 @@ type Forma = 'avista' | 'parcelado'
 type Modo = 'total' | 'parcela'
 
 export function TransacaoModal({ open, onClose, initial }: Props) {
-  const { all, escopo, addTransacao, addTransacoes, updateTransacao } = useFinance()
+  const { all, escopo, addTransacao, addTransacoes, updateTransacao, removeTransacao, removeGrupoTransacoes, addConta, addContas } = useFinance()
 
   const [tipo, setTipo] = useState<Tipo>('despesa')
   const [descricao, setDescricao] = useState('')
@@ -24,6 +24,7 @@ export function TransacaoModal({ open, onClose, initial }: Props) {
   const [categoria, setCategoria] = useState(CATEGORIAS_DESPESA[0])
   const [escopoSel, setEscopoSel] = useState<Escopo>('pessoal')
   const [cartaoId, setCartaoId] = useState<string>('')
+  const [incluirEmContas, setIncluirEmContas] = useState(false)
   const [forma, setForma] = useState<Forma>('avista')
   const [numParcelas, setNumParcelas] = useState('2')
   const [modo, setModo] = useState<Modo>('total')
@@ -37,6 +38,7 @@ export function TransacaoModal({ open, onClose, initial }: Props) {
     setForma('avista')
     setNumParcelas('2')
     setModo('total')
+    setIncluirEmContas(false)
     if (initial) {
       setTipo(initial.tipo)
       setDescricao(initial.descricao)
@@ -147,7 +149,31 @@ export function TransacaoModal({ open, onClose, initial }: Props) {
       }
       setSaving(true)
       try {
-        await addTransacao(payload)
+        const transacaoId = await addTransacao(payload)
+        if (incluirEmContas) {
+          try {
+            await addConta({
+              tipo: tipo === 'despesa' ? 'pagar' : 'receber',
+              descricao: payload.descricao,
+              valor: payload.valor,
+              vencimento: data,
+              categoria,
+              escopo: escopoSel,
+              status: 'pendente',
+              pago_em: null,
+              grupo_parcela: null,
+              parcela_num: null,
+              parcelas_total: null,
+            })
+          } catch (err) {
+            try {
+              await removeTransacao(transacaoId)
+            } catch {
+              throw new Error('A conta não foi criada e o lançamento também não pôde ser revertido. Confira os registros antes de tentar novamente.')
+            }
+            throw err
+          }
+        }
         onClose()
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Não consegui salvar o lançamento.')
@@ -166,20 +192,45 @@ export function TransacaoModal({ open, onClose, initial }: Props) {
     try {
       const parcelas = gerarParcelas(num, nParcelas, data, modo)
       const grupo = crypto.randomUUID()
-      await addTransacoes(
-        parcelas.map((p) => ({
-          tipo,
-          descricao: descricao.trim(),
-          valor: p.valor,
-          data: p.data,
-          categoria,
-          escopo: escopoSel,
-          cartao_id: cartaoFinal,
-          grupo_parcela: grupo,
-          parcela_num: p.num,
-          parcelas_total: p.total,
-        })),
-      )
+      const transacoes = parcelas.map((p) => ({
+        tipo,
+        descricao: descricao.trim(),
+        valor: p.valor,
+        data: p.data,
+        categoria,
+        escopo: escopoSel,
+        cartao_id: cartaoFinal,
+        grupo_parcela: grupo,
+        parcela_num: p.num,
+        parcelas_total: p.total,
+      }))
+      await addTransacoes(transacoes)
+      if (incluirEmContas) {
+        try {
+          await addContas(
+            parcelas.map((p) => ({
+              tipo: tipo === 'despesa' ? 'pagar' as const : 'receber' as const,
+              descricao: descricao.trim(),
+              valor: p.valor,
+              vencimento: p.data,
+              categoria,
+              escopo: escopoSel,
+              status: 'pendente' as const,
+              pago_em: null,
+              grupo_parcela: grupo,
+              parcela_num: p.num,
+              parcelas_total: p.total,
+            })),
+          )
+        } catch (err) {
+          try {
+            await removeGrupoTransacoes(grupo)
+          } catch {
+            throw new Error('As contas não foram criadas e os lançamentos não puderam ser revertidos. Confira os registros antes de tentar novamente.')
+          }
+          throw err
+        }
+      }
       onClose()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não consegui salvar o lançamento.')
@@ -322,6 +373,24 @@ export function TransacaoModal({ open, onClose, initial }: Props) {
             }}
           />
         </Field>
+
+        {!initial && (
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3 text-sm">
+            <input
+              type="checkbox"
+              checked={incluirEmContas}
+              onChange={(e) => setIncluirEmContas(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-primary"
+            />
+            <span>
+              <span className="block font-medium text-ink">Adicionar também à aba Contas</span>
+              <span className="mt-0.5 block text-xs text-soft">
+                Cria uma conta a pagar ou a receber com vencimento na mesma data do lançamento.
+                {parcelado ? ' No parcelamento, será criada uma conta para cada parcela.' : ''}
+              </span>
+            </span>
+          </label>
+        )}
 
         {mostrarCartao && (
           <Field label="Cartão" hint="Opcional">

@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feat/production-supabase-vercel
+      - feat/faturas-cartoes-contas
   pull_request:
     branches:
       - main
