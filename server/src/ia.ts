@@ -6,7 +6,7 @@ import type { Banco } from './database.js'
 import { config } from './config.js'
 import { exigeLogin, type ReqLogada } from './auth.js'
 
-type Ajustes = {
+type Ajustes = {\n  protocol: 'openai' | 'anthropic' | 'gemini'
   provider: string
   baseUrl: string
   textModel: string
@@ -14,7 +14,7 @@ type Ajustes = {
   perVisitorDay: number
   totalDay: number
 }
-const PADRAO: Ajustes = {
+const PADRAO: Ajustes = {\n  protocol: 'openai',
   provider: 'OpenAI',
   baseUrl: 'https://api.openai.com/v1',
   textModel: 'gpt-4o-mini',
@@ -50,10 +50,15 @@ function validBaseUrl(input: unknown): string {
   if (typeof input !== 'string' || input.length > 500) throw erro(400, 'Informe uma URL base válida para a API do provedor.')
   let url: URL
   try { url = new URL(input.trim()) } catch { throw erro(400, 'URL base inválida.') }
-  if (url.protocol !== 'https:' && !(process.env.NODE_ENV !== 'production' && url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname))) {
-    throw erro(400, 'A URL da API deve usar HTTPS.')
-  }
+  if (url.protocol !== 'https:') throw erro(400, 'A URL da API deve usar HTTPS.')
   if (url.username || url.password || url.search || url.hash) throw erro(400, 'A URL base não pode conter credenciais, parâmetros ou fragmentos.')
+  const host = url.hostname.toLowerCase()
+  const ip = host.replace(/^\[|\]$/g, '')
+  const ipVersion = net.isIP(ip)
+  const localHost = host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')
+  const privateV4 = ipVersion === 4 && /^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)/.test(ip)
+  const privateV6 = ipVersion === 6 && (ip === '::1' || ip.startsWith('fc') || ip.startsWith('fd') || ip.startsWith('fe80'))
+  if (localHost || privateV4 || privateV6) throw erro(400, 'A URL da API deve apontar para um host público.')
   return url.toString().replace(/\/$/, '')
 }
 function validText(value: unknown, label: string, max = 120): string {
@@ -105,7 +110,7 @@ export function rotasIA(banco: Banco) {
       const apiKey = apiKeyInput ? validText(apiKeyInput, 'a chave da API', 2000) : await chaveAtual()
       if (!apiKey) throw erro(400, 'Informe a chave de API do provedor.')
       const settings: Ajustes = {
-        protocol: (['openai', 'anthropic', 'gemini'].includes(req.body?.protocol) ? req.body.protocol : 'openai') as Ajustes['protocol'],\n        provider: validText(req.body?.provider, 'o provedor', 80),
+        protocol: (['openai', 'anthropic', 'gemini'].includes(req.body?.protocol) ? req.body.protocol : 'openai') as Ajustes['protocol'],\n        protocol: (['openai', 'anthropic', 'gemini'].includes(req.body?.protocol) ? req.body.protocol : 'openai') as Ajustes['protocol'],\n        provider: validText(req.body?.provider, 'o provedor', 80),
         baseUrl: validBaseUrl(req.body?.baseUrl),
         textModel: validText(req.body?.textModel, 'o modelo de texto', 160),
         imageModel: validText(req.body?.imageModel, 'o modelo de imagem', 160),
