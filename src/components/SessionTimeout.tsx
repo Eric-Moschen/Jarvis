@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { signOut } from '../lib/1dollar-auth'
+import { signOut } from '../lib/auth'
 
 const IDLE_TIMEOUT_MS = 10 * 60 * 1000
 const WARNING_BEFORE_MS = 2 * 60 * 1000
