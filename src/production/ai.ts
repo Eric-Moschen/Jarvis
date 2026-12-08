@@ -12,7 +12,7 @@ async function call<T>(path: string, method = 'GET', body?: unknown): Promise<T>
   if (!res.ok) throw Object.assign(new Error(data.error ?? 'Falha ao chamar a IA.'), { status: res.status })
   return data as T
 }
-export type AiSettings = { provider: string; baseUrl: string; textModel: string; imageModel: string; perVisitorDay: number; totalDay: number }
+export type AiSettings = { protocol: 'openai' | 'anthropic' | 'gemini'; provider: string; baseUrl: string; textModel: string; imageModel: string; perVisitorDay: number; totalDay: number }
 export type AiStatus = { configured: boolean; admin: boolean; hint: string | null; settings: AiSettings | null; usedToday?: number }
 export type AiConfig = AiSettings & { apiKey?: string }
 export async function fileToBase64(file: Blob, maxSide = 1536): Promise<string> {
