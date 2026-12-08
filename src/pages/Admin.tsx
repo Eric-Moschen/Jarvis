@@ -4,6 +4,7 @@ import { ai, type AiConfig, type AiSettings, type AiStatus } from '../lib/ai'
 import { Button, Card, ErrorNote, Field, PageHeader, inputClass } from '../components/ui'
 
 const DEFAULTS: AiSettings = {
+  protocol: 'openai',
   provider: 'OpenAI',
   baseUrl: 'https://api.openai.com/v1',
   textModel: 'gpt-4o-mini',
@@ -44,6 +45,7 @@ export function Admin() {
 
 function ConfigForm({ status, onUpdated }: { status: AiStatus; onUpdated: (s: AiStatus) => void }) {
   const base = status.settings ?? DEFAULTS
+  const [protocol, setProtocol] = useState(base.protocol ?? 'openai')
   const [provider, setProvider] = useState(base.provider)
   const [baseUrl, setBaseUrl] = useState(base.baseUrl)
   const [textModel, setTextModel] = useState(base.textModel)
@@ -61,7 +63,7 @@ function ConfigForm({ status, onUpdated }: { status: AiStatus; onUpdated: (s: Ai
     if (!status.configured && !apiKey.trim()) return setError('Informe a chave de API do provedor.')
     const pv = Number(perVisitorDay), td = Number(totalDay)
     if (!Number.isInteger(pv) || pv < 1 || !Number.isInteger(td) || td < 1) return setError('Os limites devem ser números inteiros positivos.')
-    const payload: AiConfig = { provider: provider.trim(), baseUrl: baseUrl.trim(), textModel: textModel.trim(), imageModel: imageModel.trim(), perVisitorDay: pv, totalDay: td, ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}) }
+    const payload: AiConfig = { protocol, provider: provider.trim(), baseUrl: baseUrl.trim(), textModel: textModel.trim(), imageModel: imageModel.trim(), perVisitorDay: pv, totalDay: td, ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}) }
     setSaving(true)
     try {
       const result = await ai.saveConfig(payload)
@@ -81,9 +83,14 @@ function ConfigForm({ status, onUpdated }: { status: AiStatus; onUpdated: (s: Ai
 
   return <Card>
     <h2 className="font-display text-lg font-semibold text-ink">Provedor e credenciais</h2>
-    <p className="mt-1 text-sm text-soft">Use APIs compatíveis com OpenAI Chat Completions. Exemplos: OpenAI, OpenRouter, Groq e endpoints compatíveis do Gemini. APIs com protocolo proprietário precisam de um adaptador.</p>
+    <p className="mt-1 text-sm text-soft">O Jarvis suporta APIs compatíveis com OpenAI Chat Completions, Anthropic Messages e Google Gemini. Provedores adicionais podem usar o protocolo OpenAI compatível.</p>
     <form onSubmit={save} className="mt-4 space-y-4">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field label="Protocolo/API">
+          <select className={inputClass} value={protocol} onChange={e => setProtocol(e.target.value as AiSettings['protocol'])}>
+            <option value="openai">OpenAI compatível</option><option value="anthropic">Anthropic Messages</option><option value="gemini">Google Gemini</option>
+          </select>
+        </Field>
         <Field label="Nome do provedor"><input className={inputClass} value={provider} onChange={e => setProvider(e.target.value)} placeholder="OpenRouter" /></Field>
         <Field label="URL base da API"><input className={inputClass} value={baseUrl} onChange={e => setBaseUrl(e.target.value)} placeholder="https://openrouter.ai/api/v1" spellCheck={false} /></Field>
         <Field label="Modelo de texto"><input className={inputClass} value={textModel} onChange={e => setTextModel(e.target.value)} placeholder="modelo-texto" spellCheck={false} /></Field>
