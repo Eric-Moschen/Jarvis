@@ -217,9 +217,9 @@ export async function comRetry<T>(fn: () => PromiseLike<T>, tentativas = 4): Pro
   }
 }
 
-function firstDayTwelveMonthsAgo(): string {
+function firstDayTwentyFourMonthsAgo(): string {
   const d = new Date()
-  d.setMonth(d.getMonth() - 12, 1)
+  d.setMonth(d.getMonth() - 24, 1)
   const y = d.getFullYear()
   const m = String(d.getMonth() + 1).padStart(2, '0')
   return `${y}-${m}-01`
@@ -259,7 +259,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     setLoading(true)
     setError(null)
     try {
-      const desde = firstDayTwelveMonthsAgo()
+      const desde = firstDayTwentyFourMonthsAgo()
       // O banco limita consultas simultâneas: carrega em duas levas pequenas, com nova tentativa automática.
       const [pf, ct, cr, tx] = await Promise.all([
         comRetry(() => db.from('perfis').select().limit(1)),
