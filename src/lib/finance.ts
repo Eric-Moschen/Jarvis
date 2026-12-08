@@ -180,9 +180,9 @@ export function dashboardMonthTotals(tx: Transacao[], cards: Cartao[], key: stri
   const salary = tx.filter((t) =>
     t.tipo === 'receita' &&
     monthKey(t.data) === next &&
-    /^sal[aá]rio\b/i.test(t.descricao.trim()),
+    /^sal[aá]rio/i.test(t.descricao.trim()),
   )
-  const receitas = sum(normal.filter((t) => t.tipo === 'receita' && !/^sal[aá]rio\b/i.test(t.descricao.trim())).map((t) => t.valor)) +
+  const receitas = sum(normal.filter((t) => t.tipo === 'receita' && !/^sal[aá]rio/i.test(t.descricao.trim())).map((t) => t.valor)) +
     sum(salary.map((t) => t.valor))
   const despesasDiretas = sum(normal.filter((t) => t.tipo === 'despesa' && !t.cartao_id).map((t) => t.valor))
   const faturas = cards.reduce((total, card) => total + invoiceTotalForMonth(card, tx, key).total, 0)
