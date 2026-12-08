@@ -14,7 +14,7 @@ import {
   signUp,
   useAuth,
   type OAuthProvider,
-} from '../lib/1dollar-auth'
+} from '../lib/auth'
 import { Button, ErrorNote, Field, inputClass } from '../components/ui'
 
 const BENEFITS: { icon: typeof LineChart; text: string }[] = [
