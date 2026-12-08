@@ -75,4 +75,10 @@ Fazer redeploy do frontend após cadastrar as variáveis. Atualizar `APP_ORIGIN`
 - [ ] Testar upload, geração de link temporário e exclusão de comprovante.
 - [ ] Confirmar que um usuário não acessa IDs/caminhos de outro usuário.
 - [ ] Testar endpoint `/api/health`.
+- [ ] Configurar `AI_ENCRYPTION_KEY` e testar um provedor OpenAI-compatible, Anthropic ou Gemini na tela Configurar IA.
 - [ ] Conferir logs da Vercel e do Supabase.
+
+
+## Configuração de provedores de IA
+
+Cadastre `AI_ENCRYPTION_KEY` no ambiente Production do projeto da API antes de salvar credenciais. Gere com `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. Não altere essa variável depois de armazenar a primeira chave, a menos que migre/recripte as credenciais. Na tela Configurar IA, selecione o protocolo (OpenAI compatível, Anthropic Messages ou Gemini), URL base, modelo e chave. A chave é protegida com AES-256-GCM no banco e não é enviada de volta ao frontend. Para provedores OpenAI-compatible, use o endpoint base do provedor (por exemplo, OpenRouter ou Groq).
