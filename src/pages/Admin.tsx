@@ -1,310 +1,106 @@
 import { useCallback, useEffect, useState } from 'react'
-import { KeyRound, Loader2, ShieldAlert, SlidersHorizontal } from 'lucide-react'
-import { ai, type AiSettings, type AiStatus } from '../lib/1dollar-ai'
-import {
-  Button,
-  Card,
-  ErrorNote,
-  Field,
-  PageHeader,
-  inputClass,
-} from '../components/ui'
+import { KeyRound, Loader2, ShieldAlert } from 'lucide-react'
+import { ai, type AiConfig, type AiSettings, type AiStatus } from '../lib/ai'
+import { Button, Card, ErrorNote, Field, PageHeader, inputClass } from '../components/ui'
+
+const DEFAULTS: AiSettings = {
+  provider: 'OpenAI',
+  baseUrl: 'https://api.openai.com/v1',
+  textModel: 'gpt-4o-mini',
+  imageModel: 'gpt-image-1',
+  perVisitorDay: 100,
+  totalDay: 1000,
+}
 
 export function Admin() {
   const [status, setStatus] = useState<AiStatus | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
-
   const loadStatus = useCallback(async () => {
-    setLoading(true)
-    setLoadError(null)
-    try {
-      const s = await ai.status()
-      setStatus(s)
-    } catch (e) {
-      setLoadError(e instanceof Error ? e.message : 'Não consegui carregar a configuração.')
-    } finally {
-      setLoading(false)
-    }
+    setLoading(true); setLoadError(null)
+    try { setStatus(await ai.status()) }
+    catch (e) { setLoadError(e instanceof Error ? e.message : 'Não consegui carregar a configuração.') }
+    finally { setLoading(false) }
   }, [])
+  useEffect(() => { void loadStatus() }, [loadStatus])
 
-  useEffect(() => {
-    void loadStatus()
-  }, [loadStatus])
-
-  return (
-    <div>
-      <PageHeader title="Configurar IA" subtitle="Ative o assistente com a sua chave da OpenAI" />
-
-      {loading ? (
-        <Card className="flex items-center gap-3 text-soft">
-          <Loader2 className="animate-spin text-primary" size={18} />
-          <span className="text-sm">Carregando configuração...</span>
-        </Card>
-      ) : loadError ? (
-        <div className="space-y-3">
-          <ErrorNote message={loadError} />
-          <Button variant="ghost" onClick={() => void loadStatus()}>
-            Tentar de novo
-          </Button>
-        </div>
-      ) : status ? (
-        <div className="space-y-6">
-          <StatusCard status={status} />
-
-          {!status.admin ? (
-            <Card>
-              <div className="flex items-start gap-3">
-                <ShieldAlert size={20} strokeWidth={1.75} className="mt-0.5 shrink-0 text-warn" />
-                <p className="text-sm text-soft">
-                  Somente o dono do site pode alterar estas configurações. Entre com o mesmo e-mail da sua conta
-                  1dollar (e-mail confirmado).
-                </p>
-              </div>
-            </Card>
-          ) : (
-            <>
-              <KeyCard status={status} onUpdated={setStatus} />
-              <SettingsCard status={status} onUpdated={setStatus} />
-            </>
-          )}
-        </div>
-      ) : null}
-    </div>
-  )
-}
-
-function StatusCard({ status }: { status: AiStatus }) {
-  return (
-    <Card>
-      <div className="flex items-start gap-3">
-        <KeyRound
-          size={20}
-          strokeWidth={1.75}
-          className={status.configured ? 'mt-0.5 shrink-0 text-income' : 'mt-0.5 shrink-0 text-soft'}
-        />
-        <div className="min-w-0">
-          <div className={status.configured ? 'font-display text-base font-medium text-income' : 'font-display text-base font-medium text-ink'}>
-            {status.configured ? 'Assistente ativo' : 'Assistente desligado'}
+  return <div>
+    <PageHeader title="Configurar IA" subtitle="Conecte qualquer provedor compatível com a API Chat Completions." />
+    {loading ? <Card className="flex items-center gap-3 text-soft"><Loader2 className="animate-spin text-primary" size={18} /><span className="text-sm">Carregando configuração...</span></Card>
+      : loadError ? <div className="space-y-3"><ErrorNote message={loadError} /><Button variant="ghost" onClick={() => void loadStatus()}>Tentar de novo</Button></div>
+      : status ? <div className="space-y-6">
+        <Card className="flex items-start gap-3">
+          <KeyRound size={20} className={status.configured ? 'mt-0.5 text-income' : 'mt-0.5 text-soft'} />
+          <div><p className="font-display text-base font-medium text-ink">{status.configured ? 'Provedor configurado' : 'IA não configurada'}</p>
+            <p className="mt-1 text-sm text-soft">{status.configured ? `Chave protegida: ${status.hint ?? 'configurada'}` : 'Configure o provedor, modelo e chave de API.'}</p>
+            {typeof status.usedToday === 'number' && <p className="mt-2 text-xs text-soft">Mensagens usadas hoje: {status.usedToday}</p>}
           </div>
-          {status.configured && status.hint ? (
-            <p className="mt-1 text-sm text-soft">Chave cadastrada: {status.hint}</p>
-          ) : (
-            <p className="mt-1 text-sm text-soft">
-              {status.configured
-                ? 'A chave está configurada no servidor.'
-                : 'Cadastre a chave da OpenAI para liberar as respostas do Jarvis.'}
-            </p>
-          )}
-          {typeof status.usedToday === 'number' ? (
-            <p className="mt-2 text-xs text-soft tabular">Mensagens usadas hoje: {status.usedToday}</p>
-          ) : null}
-        </div>
-      </div>
-    </Card>
-  )
+        </Card>
+        {!status.admin ? <Card className="flex items-start gap-3"><ShieldAlert size={20} className="mt-0.5 text-warn" /><p className="text-sm text-soft">Somente os e-mails cadastrados em ADMIN_EMAILS no backend podem alterar a configuração.</p></Card>
+          : <ConfigForm status={status} onUpdated={setStatus} />}
+      </div> : null}
+  </div>
 }
 
-function KeyCard({ status, onUpdated }: { status: AiStatus; onUpdated: (s: AiStatus) => void }) {
+function ConfigForm({ status, onUpdated }: { status: AiStatus; onUpdated: (s: AiStatus) => void }) {
+  const base = status.settings ?? DEFAULTS
+  const [provider, setProvider] = useState(base.provider)
+  const [baseUrl, setBaseUrl] = useState(base.baseUrl)
+  const [textModel, setTextModel] = useState(base.textModel)
+  const [imageModel, setImageModel] = useState(base.imageModel)
   const [apiKey, setApiKey] = useState('')
+  const [perVisitorDay, setPerVisitorDay] = useState(String(base.perVisitorDay))
+  const [totalDay, setTotalDay] = useState(String(base.totalDay))
   const [saving, setSaving] = useState(false)
   const [removing, setRemoving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [ok, setOk] = useState<string | null>(null)
 
-  async function handleSave(e: React.FormEvent) {
-    e.preventDefault()
-    setError(null)
-    setOk(null)
-    const key = apiKey.trim()
-    if (!key) {
-      setError('Cole a chave da OpenAI antes de salvar.')
-      return
-    }
+  async function save(e: React.FormEvent) {
+    e.preventDefault(); setError(null); setOk(null)
+    if (!status.configured && !apiKey.trim()) return setError('Informe a chave de API do provedor.')
+    const pv = Number(perVisitorDay), td = Number(totalDay)
+    if (!Number.isInteger(pv) || pv < 1 || !Number.isInteger(td) || td < 1) return setError('Os limites devem ser números inteiros positivos.')
+    const payload: AiConfig = { provider: provider.trim(), baseUrl: baseUrl.trim(), textModel: textModel.trim(), imageModel: imageModel.trim(), perVisitorDay: pv, totalDay: td, ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}) }
     setSaving(true)
     try {
-      const res = await ai.saveKey(key)
-      setApiKey('')
-      setOk('Chave salva. O assistente já pode responder.')
-      onUpdated({ ...status, configured: true, hint: res.hint })
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não consegui salvar a chave.')
-    } finally {
-      setSaving(false)
-    }
+      const result = await ai.saveConfig(payload)
+      setApiKey(''); setOk('Configuração salva. A chave permanece somente no servidor.')
+      onUpdated({ ...status, configured: result.configured, hint: result.hint, settings: result.settings })
+    } catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível salvar a configuração.') }
+    finally { setSaving(false) }
   }
 
-  async function handleRemove() {
-    const confirmado = window.confirm('Remover a chave da OpenAI? O assistente para de responder até você cadastrar outra.')
-    if (!confirmado) return
-    setError(null)
-    setOk(null)
-    setRemoving(true)
-    try {
-      await ai.removeKey()
-      setOk('Chave removida.')
-      onUpdated({ ...status, configured: false, hint: null })
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não consegui remover a chave.')
-    } finally {
-      setRemoving(false)
-    }
+  async function remove() {
+    if (!window.confirm('Remover a chave e a configuração do provedor?')) return
+    setRemoving(true); setError(null); setOk(null)
+    try { await ai.removeConfig(); setOk('Configuração removida.'); onUpdated({ ...status, configured: false, hint: null }) }
+    catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível remover a configuração.') }
+    finally { setRemoving(false) }
   }
 
-  return (
-    <Card>
-      <h2 className="font-display text-lg font-semibold text-ink">Chave da OpenAI</h2>
-      <p className="mt-1 text-sm text-soft">A chave fica cifrada no servidor da 1dollar. O navegador nunca a vê.</p>
-
-      <form onSubmit={handleSave} className="mt-4 space-y-4">
-        <Field label="Nova chave">
-          <input
-            className={inputClass}
-            type="password"
-            value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
-            placeholder="sk-..."
-            autoComplete="off"
-            spellCheck={false}
-          />
-        </Field>
-
-        {error && <ErrorNote message={error} />}
-        {ok && <div className="rounded-lg bg-income/10 px-3 py-2 text-sm text-income">{ok}</div>}
-
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <Button type="button" variant="danger" onClick={() => void handleRemove()} disabled={removing || saving || !status.configured}>
-            {removing ? 'Removendo...' : 'Remover chave'}
-          </Button>
-          <Button type="submit" disabled={saving || removing}>
-            {saving ? 'Salvando...' : 'Salvar chave'}
-          </Button>
-        </div>
-      </form>
-    </Card>
-  )
-}
-
-function SettingsCard({ status, onUpdated }: { status: AiStatus; onUpdated: (s: AiStatus) => void }) {
-  const base: AiSettings = status.settings ?? {
-    imageModel: '',
-    textModel: '',
-    perVisitorDay: 0,
-    totalDay: 0,
-  }
-
-  const [perVisitorDay, setPerVisitorDay] = useState(String(base.perVisitorDay || ''))
-  const [totalDay, setTotalDay] = useState(String(base.totalDay || ''))
-  const [textModel, setTextModel] = useState(base.textModel)
-  const [imageModel, setImageModel] = useState(base.imageModel)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [ok, setOk] = useState<string | null>(null)
-
-  async function handleSave(e: React.FormEvent) {
-    e.preventDefault()
-    setError(null)
-    setOk(null)
-
-    const pv = Number(perVisitorDay)
-    const td = Number(totalDay)
-    if (!Number.isInteger(pv) || pv < 1) {
-      setError('Mensagens por visitante por dia precisa ser um número inteiro maior ou igual a 1.')
-      return
-    }
-    if (!Number.isInteger(td) || td < 1) {
-      setError('Total por dia precisa ser um número inteiro maior ou igual a 1.')
-      return
-    }
-    if (!textModel.trim()) {
-      setError('Informe o modelo de texto.')
-      return
-    }
-    if (!imageModel.trim()) {
-      setError('Informe o modelo de imagem.')
-      return
-    }
-
-    setSaving(true)
-    try {
-      const res = await ai.saveSettings({
-        perVisitorDay: pv,
-        totalDay: td,
-        textModel: textModel.trim(),
-        imageModel: imageModel.trim(),
-      })
-      setOk('Limites e modelos salvos.')
-      onUpdated({ ...status, settings: res.settings })
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não consegui salvar os limites.')
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  return (
-    <Card>
-      <div className="flex items-center gap-2">
-        <SlidersHorizontal size={18} strokeWidth={1.75} className="text-soft" />
-        <h2 className="font-display text-lg font-semibold text-ink">Limites e modelos</h2>
+  return <Card>
+    <h2 className="font-display text-lg font-semibold text-ink">Provedor e credenciais</h2>
+    <p className="mt-1 text-sm text-soft">Use APIs compatíveis com OpenAI Chat Completions. Exemplos: OpenAI, OpenRouter, Groq e endpoints compatíveis do Gemini. APIs com protocolo proprietário precisam de um adaptador.</p>
+    <form onSubmit={save} className="mt-4 space-y-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field label="Nome do provedor"><input className={inputClass} value={provider} onChange={e => setProvider(e.target.value)} placeholder="OpenRouter" /></Field>
+        <Field label="URL base da API"><input className={inputClass} value={baseUrl} onChange={e => setBaseUrl(e.target.value)} placeholder="https://openrouter.ai/api/v1" spellCheck={false} /></Field>
+        <Field label="Modelo de texto"><input className={inputClass} value={textModel} onChange={e => setTextModel(e.target.value)} placeholder="modelo-texto" spellCheck={false} /></Field>
+        <Field label="Modelo de imagem (opcional)"><input className={inputClass} value={imageModel} onChange={e => setImageModel(e.target.value)} placeholder="modelo-imagem" spellCheck={false} /></Field>
       </div>
-
-      <form onSubmit={handleSave} className="mt-4 space-y-4">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Mensagens por visitante por dia">
-            <input
-              className={inputClass + ' tabular'}
-              type="number"
-              min="1"
-              step="1"
-              inputMode="numeric"
-              value={perVisitorDay}
-              onChange={(e) => setPerVisitorDay(e.target.value)}
-            />
-          </Field>
-          <Field label="Total por dia">
-            <input
-              className={inputClass + ' tabular'}
-              type="number"
-              min="1"
-              step="1"
-              inputMode="numeric"
-              value={totalDay}
-              onChange={(e) => setTotalDay(e.target.value)}
-            />
-          </Field>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Modelo de texto">
-            <input
-              className={inputClass}
-              value={textModel}
-              onChange={(e) => setTextModel(e.target.value)}
-              placeholder="gpt-4o-mini"
-              spellCheck={false}
-            />
-          </Field>
-          <Field label="Modelo de imagem">
-            <input
-              className={inputClass}
-              value={imageModel}
-              onChange={(e) => setImageModel(e.target.value)}
-              placeholder="gpt-image-1"
-              spellCheck={false}
-            />
-          </Field>
-        </div>
-
-        {error && <ErrorNote message={error} />}
-        {ok && <div className="rounded-lg bg-income/10 px-3 py-2 text-sm text-income">{ok}</div>}
-
-        <div className="flex items-center justify-end">
-          <Button type="submit" disabled={saving}>
-            {saving ? 'Salvando...' : 'Salvar limites'}
-          </Button>
-        </div>
-      </form>
-    </Card>
-  )
+      <Field label={status.configured ? 'Substituir chave de API (deixe em branco para manter)' : 'Chave de API'}>
+        <input className={inputClass} type="password" value={apiKey} onChange={e => setApiKey(e.target.value)} placeholder={status.configured ? 'Chave já protegida no servidor' : 'Cole a chave do provedor'} autoComplete="new-password" spellCheck={false} />
+      </Field>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field label="Mensagens por usuário/dia"><input className={inputClass} type="number" min="1" value={perVisitorDay} onChange={e => setPerVisitorDay(e.target.value)} /></Field>
+        <Field label="Total de mensagens/dia"><input className={inputClass} type="number" min="1" value={totalDay} onChange={e => setTotalDay(e.target.value)} /></Field>
+      </div>
+      {error && <ErrorNote message={error} />}{ok && <p className="text-sm text-income">{ok}</p>}
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button type="button" variant="danger" onClick={() => void remove()} disabled={!status.configured || saving || removing}>{removing ? 'Removendo...' : 'Remover configuração'}</Button>
+        <Button type="submit" disabled={saving || removing}>{saving ? 'Salvando...' : 'Salvar configuração'}</Button>
+      </div>
+    </form>
+  </Card>
 }
