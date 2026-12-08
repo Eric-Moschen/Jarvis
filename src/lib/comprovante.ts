@@ -1,6 +1,6 @@
 // Leitura de comprovantes: extrai o texto (PDF, imagem com OCR ou texto colado)
 // e encontra valor, data, favorecido e tipo. A IA, se configurada, refina o resultado.
-import { ai } from './1dollar-ai'
+import { ai } from './ai'
 import { acharValor, categorizar, lerValor } from './jarvis'
 import { toISO } from './finance'
 import type { Conta } from './types'
