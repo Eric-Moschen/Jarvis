@@ -32,10 +32,10 @@ O backend usa uma conexão PostgreSQL direta via Shared Pooler em modo Transacti
 | `SUPABASE_ANON_KEY` | Publishable/anon key |
 | `SUPABASE_SECRET_KEY` | Secret key privilegiada do Supabase |
 | `APP_ORIGIN` | URL final do frontend Vercel |
-| `OPENAI_API_KEY` | Opcional; chave da OpenAI |
+| `AI_ENCRYPTION_KEY` | Obrigatória para salvar chaves de provedores; 32 bytes em Base64 ou 64 caracteres hexadecimais |
 | `ADMIN_EMAILS` | E-mail(s) de administrador, separados por vírgula |
 
-A secret key privilegiada (formato atual `sb_secret_...`) é exclusiva do backend. Nunca use `SUPABASE_SECRET_KEY` em variáveis `VITE_*`, no frontend ou no Git. O código também aceita a chave legada `service_role` durante a transição.
+A chave privilegiada do Supabase é exclusiva do backend. Nunca use `SUPABASE_SECRET_KEY` em variáveis `VITE_*`, no frontend ou no Git. A chave do provedor de IA é criptografada com AES-256-GCM no PostgreSQL e nunca é retornada ao navegador. Gere `AI_ENCRYPTION_KEY` com `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`; mantenha-a estável e faça backup seguro, pois perdê-la impede descriptografar a chave de IA armazenada.
 
 Após o primeiro deploy, copie o domínio da API, por exemplo `https://jarvis-api.vercel.app`.
 
