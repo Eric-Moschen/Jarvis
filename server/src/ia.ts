@@ -121,7 +121,7 @@ export function rotasIA(banco: Banco) {
         provider: validText(req.body?.provider, 'o provedor', 80),
         baseUrl: validBaseUrl(req.body?.baseUrl),
         textModel: validText(req.body?.textModel, 'o modelo de texto', 160),
-        imageModel: validText(req.body?.imageModel, 'o modelo de imagem', 160),
+        imageModel: typeof req.body?.imageModel === 'string' && req.body.imageModel.trim().length <= 160 ? req.body.imageModel.trim() : PADRAO.imageModel,
         perVisitorDay: Number.isInteger(req.body?.perVisitorDay) ? Math.min(Math.max(req.body.perVisitorDay, 1), 100000) : PADRAO.perVisitorDay,
         totalDay: Number.isInteger(req.body?.totalDay) ? Math.min(Math.max(req.body.totalDay, 1), 1000000) : PADRAO.totalDay,
       }
