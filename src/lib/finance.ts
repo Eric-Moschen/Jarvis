@@ -147,3 +147,45 @@ export function percent(value: number, total: number) {
   if (total <= 0) return 0
   return Math.max(0, Math.min(100, (value / total) * 100))
 }
+
+
+/**
+ * Ciclo de fatura atribuído a um mês de referência: do dia seguinte ao fechamento
+ * do mês anterior até o fechamento do mês selecionado (inclusive).
+ */
+export function invoiceCycleForMonth(c: Cartao, key: string) {
+  const [year, month] = key.split('-').map(Number)
+  const close = clampDay(year, month - 1, c.dia_fechamento)
+  const previousClose = clampDay(year, month - 2, c.dia_fechamento)
+  const start = nextDay(previousClose)
+  return { inicio: toISO(start), fim: toISO(close) }
+}
+
+/** Compras no cartão atribuídas ao ciclo de fechamento do mês informado. */
+export function invoiceTotalForMonth(c: Cartao, tx: Transacao[], key: string) {
+  const cycle = invoiceCycleForMonth(c, key)
+  const itens = tx.filter((t) => t.cartao_id === c.id && t.tipo === 'despesa' && t.data >= cycle.inicio && t.data <= cycle.fim)
+  return { ...cycle, itens, total: sum(itens.map((t) => t.valor)) }
+}
+
+/**
+ * Resultado gerencial do mês. O salário é lançado na data real do recebimento,
+ * mas receitas cuja descrição começa com "Salário" são atribuídas ao mês anterior.
+ * Compras no cartão são contabilizadas no ciclo de fechamento, sem duplicar as
+ * despesas já lançadas no extrato. Nenhuma conta é quitada ou alterada.
+ */
+export function dashboardMonthTotals(tx: Transacao[], cards: Cartao[], key: string) {
+  const next = addMonthsKey(key, 1)
+  const normal = tx.filter((t) => monthKey(t.data) === key)
+  const salary = tx.filter((t) =>
+    t.tipo === 'receita' &&
+    monthKey(t.data) === next &&
+    /^sal[aá]rio/i.test(t.descricao.trim()),
+  )
+  const receitas = sum(normal.filter((t) => t.tipo === 'receita' && !/^sal[aá]rio/i.test(t.descricao.trim())).map((t) => t.valor)) +
+    sum(salary.map((t) => t.valor))
+  const despesasDiretas = sum(normal.filter((t) => t.tipo === 'despesa' && !t.cartao_id).map((t) => t.valor))
+  const faturas = cards.reduce((total, card) => total + invoiceTotalForMonth(card, tx, key).total, 0)
+  const despesas = despesasDiretas + faturas
+  return { receitas, despesas, saldo: receitas - despesas, despesasDiretas, faturas, salarioMesSeguinte: sum(salary.map((t) => t.valor)) }
+}

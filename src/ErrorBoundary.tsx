@@ -8,9 +8,8 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
     return { error }
   }
 
-  componentDidCatch(error: Error) {
-    // Avisa o editor da 1dollar (só existe dentro do preview) para oferecer a correção.
-    ;(window as { __1dollarReportError?: (message: string) => void }).__1dollarReportError?.(error.stack ?? error.message)
+  componentDidCatch(_error: Error) {
+    // Erros são tratados localmente pelo ErrorBoundary; não há callback externo.
   }
 
   render() {
@@ -18,10 +17,10 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
     // Idioma de quem vê o site (o projeto pode ser em qualquer língua).
     const lang = (navigator.language || 'en').slice(0, 2)
     const text = lang === 'pt'
-      ? ['Algo quebrou nesta página', 'Peça para a 1dollar corrigir este erro no chat.']
+      ? ['Algo quebrou nesta página', 'Atualize a página ou entre em contato com o suporte do Jarvis.']
       : lang === 'es'
-        ? ['Algo falló en esta página', 'Pide a 1dollar que corrija este error en el chat.']
-        : ['Something broke on this page', 'Ask 1dollar to fix this error in the chat.']
+        ? ['Algo falló en esta página', 'Actualiza la página o contacta al soporte de Jarvis.']
+        : ['Something broke on this page', 'Refresh the page or contact Jarvis support.']
     return (
       <div style={{ fontFamily: 'system-ui', padding: 32, color: '#991b1b', background: '#fef2f2', minHeight: '100vh' }}>
         <h2 style={{ margin: 0 }}>{text[0]}</h2>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Building2, Layers, Loader2, User } from 'lucide-react'
 import { useFinance } from '../lib/FinanceContext'
-import { signOut } from '../lib/1dollar-auth'
+import { signOut } from '../lib/auth'
 import type { TipoPerfil } from '../lib/types'
 import { Button, ErrorNote, Field, cx, inputClass } from '../components/ui'
 

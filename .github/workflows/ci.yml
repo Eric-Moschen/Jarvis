@@ -6,6 +6,7 @@ on:
       - main
       - feat/production-supabase-vercel
       - feat/faturas-cartoes-contas
+      - feat/salario-dashboard-ia-multiprovedor
   pull_request:
     branches:
       - main

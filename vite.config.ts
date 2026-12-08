@@ -6,8 +6,8 @@ import tailwindcss from '@tailwindcss/vite'
 // O modo local continua usando o backend próprio. O build padrão usa Supabase + API Jarvis.
 function backendAdapters(local: boolean): Plugin {
   const adapters: Record<string, string> = local
-    ? { '1dollar-auth': 'auth.ts', '1dollar-db': 'db.ts', '1dollar-storage': 'storage.ts', '1dollar-ai': 'ai.ts' }
-    : { '1dollar-auth': 'auth.ts', '1dollar-db': 'db.ts', '1dollar-storage': 'storage.ts', '1dollar-ai': 'ai.ts' }
+    ? { 'auth': 'auth.ts', 'db': 'db.ts', 'storage': 'storage.ts', 'ai': 'ai.ts' }
+    : { 'auth': 'auth.ts', 'db': 'db.ts', 'storage': 'storage.ts', 'ai': 'ai.ts' }
   const root = local ? 'local' : 'production'
   return {
     name: 'jarvis-backend-adapters',

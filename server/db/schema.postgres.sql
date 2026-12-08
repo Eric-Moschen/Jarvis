@@ -125,7 +125,7 @@ CREATE TABLE IF NOT EXISTS arquivos (
 );
 CREATE INDEX IF NOT EXISTS arquivos_user_idx ON arquivos (user_id, bucket, criado_em DESC);
 
--- Configurações do sistema (chave da OpenAI salva pela tela Configurar IA, limites).
+-- Configurações do sistema (provedor de IA, credencial cifrada e limites).
 CREATE TABLE IF NOT EXISTS config (
   chave text PRIMARY KEY,
   valor text NOT NULL

@@ -1,5 +1,5 @@
 -- Jarvis: estrutura completa do banco PostgreSQL
--- Este é o mesmo esquema que roda no banco do projeto (1dollar Database, PostgreSQL).
+-- Esquema legado de referência para instalação PostgreSQL própria.
 -- Para recriar num PostgreSQL próprio (14+), rode este arquivo inteiro.
 --
 -- Cada linha pertence a um usuário (user_id). As políticas de RLS garantem que

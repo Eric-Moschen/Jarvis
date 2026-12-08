@@ -12,8 +12,9 @@ async function call<T>(path: string, method = 'GET', body?: unknown): Promise<T>
   if (!res.ok) throw Object.assign(new Error(data.error ?? 'Falha ao chamar a IA.'), { status: res.status })
   return data as T
 }
-export type AiSettings = { imageModel: string; textModel: string; perVisitorDay: number; totalDay: number }
+export type AiSettings = { protocol: 'openai' | 'anthropic' | 'gemini'; provider: string; baseUrl: string; textModel: string; imageModel: string; perVisitorDay: number; totalDay: number }
 export type AiStatus = { configured: boolean; admin: boolean; hint: string | null; settings: AiSettings | null; usedToday?: number }
+export type AiConfig = AiSettings & { apiKey?: string }
 export async function fileToBase64(file: Blob, maxSide = 1536): Promise<string> {
   const bitmap = await createImageBitmap(file)
   const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
@@ -26,7 +27,6 @@ export const ai = {
   status: () => call<AiStatus>('/status'),
   image: (p: { prompt: string; image?: string; size?: '1024x1024' | '1024x1536' | '1536x1024'; quality?: 'low' | 'medium' | 'high' }) => call<{ image: string; left: number }>('/image', 'POST', p),
   text: (p: { messages: { role: 'system' | 'user' | 'assistant'; content: string }[]; json?: boolean; maxTokens?: number }) => call<{ text: string }>('/text', 'POST', p),
-  saveKey: (apiKey: string) => call<{ hint: string }>('/key', 'PUT', { apiKey }),
-  removeKey: () => call<{ ok: true }>('/key', 'DELETE'),
-  saveSettings: (settings: Partial<AiSettings>) => call<{ settings: AiSettings }>('/settings', 'PATCH', settings),
+  saveConfig: (config: AiConfig) => call<{ configured: boolean; hint: string | null; settings: AiSettings }>('/config', 'PUT', config),
+  removeConfig: () => call<{ ok: true }>('/config', 'DELETE'),
 }

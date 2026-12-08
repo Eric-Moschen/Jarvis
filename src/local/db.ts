@@ -1,4 +1,4 @@
-// Mesmo jeito de usar do 1dollar Database (db.from('tabela').select()...), mas falando com o servidor local.
+// Adaptador de consultas do frontend para a API própria do Jarvis.
 import { chamar } from './api'
 
 type Row = Record<string, any>

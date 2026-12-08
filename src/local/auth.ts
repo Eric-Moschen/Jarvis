@@ -1,4 +1,4 @@
-// Login no modo local. Mesmas funções do 1dollar Auth, falando com o servidor do Jarvis.
+// Autenticação local do Jarvis via API própria.
 import { useEffect, useState } from 'react'
 import { aoExpirar, chamar, gravarToken, lerToken } from './api'
 

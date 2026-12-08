@@ -138,7 +138,7 @@ export function linhaParaGravar(t: Tabela, valores: unknown, inserindo: boolean)
 }
 
 /**
- * Regras de negócio que o navegador não decide (as mesmas do banco da 1dollar):
+ * Regras de negócio que o navegador não pode decidir:
  * 1. Conta só Pessoal ou só Empresa: tudo é gravado nesse escopo, mesmo que o site mande outro.
  * 2. Um lançamento só pode usar cartão do próprio usuário.
  */

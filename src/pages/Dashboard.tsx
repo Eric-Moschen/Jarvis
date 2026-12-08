@@ -13,17 +13,18 @@ import {
   YAxis,
 } from 'recharts'
 import { ArrowRight, Sparkles } from 'lucide-react'
-import { useAuth } from '../lib/1dollar-auth'
+import { useAuth } from '../lib/auth'
 import { useFinance } from '../lib/FinanceContext'
 import {
   brl,
+  addMonthsKey,
   currentMonthKey,
+  dashboardMonthTotals,
   daysUntil,
   fmtDate,
   lastMonths,
+  monthKey,
   monthLabel,
-  monthTotals,
-  openInvoice,
   spendByCategory,
 } from '../lib/finance'
 import type { Conta } from '../lib/types'
@@ -67,9 +68,10 @@ export function Dashboard() {
   const { user } = useAuth()
   const { view } = useFinance()
   const [modalOpen, setModalOpen] = useState(false)
+  const [mesSelecionado, setMesSelecionado] = useState(currentMonthKey)
 
-  const mesAtual = currentMonthKey()
-  const mesAnterior = lastMonths(2)[0]
+  const mesAnterior = addMonthsKey(mesSelecionado, -1)
+  const mesesDisponiveis = [...lastMonths(24), addMonthsKey(currentMonthKey(), 1)]
 
   const vazio =
     view.transacoes.length === 0 &&
@@ -77,12 +79,9 @@ export function Dashboard() {
     view.cartoes.length === 0 &&
     view.investimentos.length === 0
 
-  const totaisAtual = useMemo(() => monthTotals(view.transacoes, mesAtual), [view.transacoes, mesAtual])
-  const totalFaturasCartoes = useMemo(
-    () => view.cartoes.reduce((total, cartao) => total + openInvoice(cartao, view.transacoes).total, 0),
-    [view.cartoes, view.transacoes],
-  )
-  const totaisAnterior = useMemo(() => monthTotals(view.transacoes, mesAnterior), [view.transacoes, mesAnterior])
+  const totaisAtual = useMemo(() => dashboardMonthTotals(view.transacoes, view.cartoes, mesSelecionado), [view.transacoes, view.cartoes, mesSelecionado])
+  const totalFaturasCartoes = totaisAtual.faturas
+  const totaisAnterior = useMemo(() => dashboardMonthTotals(view.transacoes, view.cartoes, mesAnterior), [view.transacoes, view.cartoes, mesAnterior])
 
   const patrimonio = useMemo(() => {
     const atual = view.investimentos.reduce((a, i) => a + i.valor_atual, 0)
@@ -92,23 +91,23 @@ export function Dashboard() {
   }, [view.investimentos])
 
   const serie = useMemo(() => {
-    return lastMonths(6).map((k) => {
-      const t = monthTotals(view.transacoes, k)
+    return Array.from({ length: 6 }, (_, i) => addMonthsKey(mesSelecionado, i - 5)).map((k) => {
+      const t = dashboardMonthTotals(view.transacoes, view.cartoes, k)
       return { mes: monthLabel(k, true), receitas: t.receitas, despesas: t.despesas }
     })
-  }, [view.transacoes])
+  }, [view.transacoes, view.cartoes, mesSelecionado])
 
-  const categorias = useMemo(() => spendByCategory(view.transacoes, mesAtual).slice(0, 5), [view.transacoes, mesAtual])
+  const categorias = useMemo(() => spendByCategory(view.transacoes, mesSelecionado).slice(0, 5), [view.transacoes, mesSelecionado])
 
   const proximos = useMemo(() => {
     return view.contas
-      .filter((c) => c.status === 'pendente')
+      .filter((c) => c.status === 'pendente' && monthKey(c.vencimento) === mesSelecionado)
       .sort((a, b) => (a.vencimento < b.vencimento ? -1 : a.vencimento > b.vencimento ? 1 : 0))
       .slice(0, 5)
-  }, [view.contas])
+  }, [view.contas, mesSelecionado])
 
   const orcamentos = useMemo(() => {
-    const gastos = new Map(spendByCategory(view.transacoes, mesAtual).map((s) => [s.categoria, s.valor]))
+    const gastos = new Map(spendByCategory(view.transacoes, mesSelecionado).map((s) => [s.categoria, s.valor]))
     return view.orcamentos
       .map((o) => {
         const gasto = gastos.get(o.categoria) ?? 0
@@ -117,9 +116,9 @@ export function Dashboard() {
       })
       .sort((a, b) => b.pct - a.pct)
       .slice(0, 4)
-  }, [view.orcamentos, view.transacoes, mesAtual])
+  }, [view.orcamentos, view.transacoes, mesSelecionado])
 
-  const ultimas = useMemo(() => view.transacoes.slice(0, 6), [view.transacoes])
+  const ultimas = useMemo(() => view.transacoes.filter((t) => monthKey(t.data) === mesSelecionado).slice(0, 6), [view.transacoes, mesSelecionado])
 
   const frases = useMemo(() => {
     const out: string[] = []
@@ -135,18 +134,18 @@ export function Dashboard() {
     }
 
     const urgentes = view.contas.filter((c) => {
-      if (c.status !== 'pendente') return false
+      if (c.status !== 'pendente' || monthKey(c.vencimento) !== mesSelecionado) return false
       const d = daysUntil(c.vencimento)
       return d <= 3
     })
     if (urgentes.length > 0) {
       const total = urgentes.reduce((a, c) => a + c.valor, 0)
       out.push(
-        `${urgentes.length} ${urgentes.length === 1 ? 'conta vencida ou vencendo' : 'contas vencidas ou vencendo'} nos próximos dias, somando ${brl(total)}.`,
+        `${urgentes.length} ${urgentes.length === 1 ? 'conta pendente' : 'contas pendentes'} no mês selecionado, somando ${brl(total)}.`,
       )
     }
 
-    const gastos = new Map(spendByCategory(view.transacoes, mesAtual).map((s) => [s.categoria, s.valor]))
+    const gastos = new Map(spendByCategory(view.transacoes, mesSelecionado).map((s) => [s.categoria, s.valor]))
     const estourados = view.orcamentos
       .map((o) => ({ o, gasto: gastos.get(o.categoria) ?? 0 }))
       .filter(({ o, gasto }) => o.limite > 0 && gasto / o.limite >= 0.8)
@@ -162,14 +161,26 @@ export function Dashboard() {
     }
 
     return out.slice(0, 3)
-  }, [view.contas, view.orcamentos, view.transacoes, totaisAtual.despesas, totaisAnterior.despesas, mesAtual])
+  }, [view.contas, view.orcamentos, view.transacoes, totaisAtual.despesas, totaisAnterior.despesas, mesSelecionado])
 
   const nome = firstName(user?.name)
   const titulo = nome ? `Olá, ${nome}` : 'Olá, bem-vindo'
 
   return (
     <div>
-      <PageHeader title={titulo} subtitle={`Resumo de ${monthLabel(mesAtual)}`} />
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <PageHeader title={titulo} subtitle={`Resumo de ${monthLabel(mesSelecionado)}`} />
+        <label className="mb-5 flex flex-col gap-1 text-xs text-soft">
+          <span>Mês do painel</span>
+          <select
+            className="min-w-44 rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink outline-none focus:border-primary"
+            value={mesSelecionado}
+            onChange={(e) => setMesSelecionado(e.target.value)}
+          >
+            {mesesDisponiveis.map((mes) => <option key={mes} value={mes}>{monthLabel(mes)}</option>)}
+          </select>
+        </label>
+      </div>
 
       {vazio ? (
         <EmptyState
@@ -203,10 +214,18 @@ export function Dashboard() {
               />
             </Card>
             <Card>
-              <Stat label="Receitas" value={brl(totaisAtual.receitas)} tone="income" />
+              <Stat label="Receitas (inclui salário seguinte)" value={brl(totaisAtual.receitas)} hint={totaisAtual.salarioMesSeguinte > 0 ? `Salário registrado em ${monthLabel(addMonthsKey(mesSelecionado, 1))}` : 'Sem salário registrado no mês seguinte'} tone="income" />
             </Card>
             <Card>
-              <Stat label="Despesas" value={brl(totaisAtual.despesas)} tone="expense" />
+              <Stat label="Despesas + fatura do ciclo" value={brl(totaisAtual.despesas)} tone="expense" />
+            </Card>
+            <Card>
+              <Stat
+                label="Faturas dos cartões"
+                value={brl(totalFaturasCartoes)}
+                hint={`Ciclo de fechamento de ${monthLabel(mesSelecionado)}`}
+                tone="expense"
+              />
             </Card>
             <Card>
               <Stat
@@ -217,14 +236,6 @@ export function Dashboard() {
                     ? `${patrimonio.rent >= 0 ? '+' : ''}${patrimonio.rent.toFixed(1)}% sobre ${brl(patrimonio.investido)}`
                     : 'Nenhum investimento registrado'
                 }
-              />
-            </Card>
-            <Card>
-              <Stat
-                label="Faturas dos cartões"
-                value={brl(totalFaturasCartoes)}
-                hint="Total em aberto nos ciclos atuais"
-                tone="expense"
               />
             </Card>
           </div>
@@ -264,7 +275,7 @@ export function Dashboard() {
 
             <Card>
               <h2 className="font-display text-base font-medium text-ink">Despesas por categoria</h2>
-              <p className="text-xs text-soft mt-0.5">{monthLabel(mesAtual)}</p>
+              <p className="text-xs text-soft mt-0.5">{monthLabel(mesSelecionado)}</p>
               {categorias.length === 0 ? (
                 <p className="text-sm text-soft mt-6">Nenhuma despesa registrada neste mês.</p>
               ) : (
@@ -316,7 +327,7 @@ export function Dashboard() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <Card>
               <div className="flex items-center justify-between gap-3">
-                <h2 className="font-display text-base font-medium text-ink">Próximos vencimentos</h2>
+                <h2 className="font-display text-base font-medium text-ink">Contas pendentes do mês</h2>
                 <Link
                   to="/contas"
                   className="inline-flex items-center gap-1 text-xs text-primary transition duration-200 hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded"
@@ -400,7 +411,7 @@ export function Dashboard() {
 
             <Card>
               <div className="flex items-center justify-between gap-3">
-                <h2 className="font-display text-base font-medium text-ink">Últimas transações</h2>
+                <h2 className="font-display text-base font-medium text-ink">Transações do mês</h2>
                 <Link
                   to="/transacoes"
                   className="inline-flex items-center gap-1 text-xs text-primary transition duration-200 hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded"

@@ -32,10 +32,10 @@ O backend usa uma conexão PostgreSQL direta via Shared Pooler em modo Transacti
 | `SUPABASE_ANON_KEY` | Publishable/anon key |
 | `SUPABASE_SECRET_KEY` | Secret key privilegiada do Supabase |
 | `APP_ORIGIN` | URL final do frontend Vercel |
-| `OPENAI_API_KEY` | Opcional; chave da OpenAI |
+| `AI_ENCRYPTION_KEY` | Obrigatória para salvar chaves de provedores; 32 bytes em Base64 ou 64 caracteres hexadecimais |
 | `ADMIN_EMAILS` | E-mail(s) de administrador, separados por vírgula |
 
-A secret key privilegiada (formato atual `sb_secret_...`) é exclusiva do backend. Nunca use `SUPABASE_SECRET_KEY` em variáveis `VITE_*`, no frontend ou no Git. O código também aceita a chave legada `service_role` durante a transição.
+A chave privilegiada do Supabase é exclusiva do backend. Nunca use `SUPABASE_SECRET_KEY` em variáveis `VITE_*`, no frontend ou no Git. A chave do provedor de IA é criptografada com AES-256-GCM no PostgreSQL e nunca é retornada ao navegador. Gere `AI_ENCRYPTION_KEY` com `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`; mantenha-a estável e faça backup seguro, pois perdê-la impede descriptografar a chave de IA armazenada.
 
 Após o primeiro deploy, copie o domínio da API, por exemplo `https://jarvis-api.vercel.app`.
 
@@ -75,4 +75,10 @@ Fazer redeploy do frontend após cadastrar as variáveis. Atualizar `APP_ORIGIN`
 - [ ] Testar upload, geração de link temporário e exclusão de comprovante.
 - [ ] Confirmar que um usuário não acessa IDs/caminhos de outro usuário.
 - [ ] Testar endpoint `/api/health`.
+- [ ] Configurar `AI_ENCRYPTION_KEY` e testar um provedor OpenAI-compatible, Anthropic ou Gemini na tela Configurar IA.
 - [ ] Conferir logs da Vercel e do Supabase.
+
+
+## Configuração de provedores de IA
+
+Cadastre `AI_ENCRYPTION_KEY` no ambiente Production do projeto da API antes de salvar credenciais. Gere com `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. Não altere essa variável depois de armazenar a primeira chave, a menos que migre/recripte as credenciais. Na tela Configurar IA, selecione o protocolo (OpenAI compatível, Anthropic Messages ou Gemini), URL base, modelo e chave. A chave é protegida com AES-256-GCM no banco e não é enviada de volta ao frontend. Para provedores OpenAI-compatible, use o endpoint base do provedor (por exemplo, OpenRouter ou Groq).

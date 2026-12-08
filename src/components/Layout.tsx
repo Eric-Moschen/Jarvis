@@ -18,7 +18,7 @@ import {
   Target,
   TrendingUp,
 } from 'lucide-react'
-import { signOut, useAuth } from '../lib/1dollar-auth'
+import { signOut, useAuth } from '../lib/auth'
 import { useFinance } from '../lib/FinanceContext'
 import { todayISO } from '../lib/finance'
 import { alertasVencimento } from '../lib/insights'
