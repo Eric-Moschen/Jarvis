@@ -43,7 +43,7 @@ A produção utiliza **dois projetos Vercel** conectados ao mesmo repositório:
 - Frontend: Root Directory `.`, build `npm run build`, output `dist`.
 - API: Root Directory `server`, framework Express detectado automaticamente. A entrada é `server/src/index.ts`.
 
-O backend usa Supabase Auth para validar tokens, PostgreSQL para persistência e Storage privado para comprovantes. A chave privilegiada do Supabase e a chave da OpenAI permanecem exclusivamente nas variáveis de ambiente do projeto de API.
+O backend usa Supabase Auth para validar tokens, PostgreSQL para persistência e Storage privado para comprovantes. A chave privilegiada do Supabase e a chave de criptografia da IA permanecem exclusivamente nas variáveis de ambiente do projeto de API. O Jarvis aceita provedores compatíveis com OpenAI Chat Completions; a chave é criptografada no PostgreSQL e nunca chega ao navegador.
 
 O procedimento de configuração, variáveis, SQL inicial, bucket e checklist está em [DEPLOYMENT.md](./DEPLOYMENT.md).
 
@@ -63,7 +63,7 @@ Detalhes em [docs/FINANCIAL_RULES.md](./docs/FINANCIAL_RULES.md).
 - As rotas de dados restringem consultas pelo usuário autenticado.
 - Comprovantes ficam em bucket privado; uploads e downloads usam URLs assinadas com validação de propriedade.
 - A API usa conexão PostgreSQL privilegiada. Portanto, RLS não substitui as verificações explícitas de propriedade implementadas no backend.
-- Nunca exponha `SUPABASE_SECRET_KEY`, `SUPABASE_SERVICE_ROLE_KEY` ou `OPENAI_API_KEY` em variáveis `VITE_*` ou no repositório.
+- Nunca exponha `SUPABASE_SECRET_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `AI_ENCRYPTION_KEY` ou qualquer chave de provedor em variáveis `VITE_*` ou no repositório.
 
 ## Estrutura
 
