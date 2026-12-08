@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { useAuth } from './lib/1dollar-auth'
+import { useAuth } from './lib/auth'
 import { FinanceProvider, useFinance } from './lib/FinanceContext'
 import { JarvisProvider } from './lib/JarvisContext'
 import { Layout } from './components/Layout'
