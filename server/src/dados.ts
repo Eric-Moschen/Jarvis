@@ -1,4 +1,4 @@
-// POST /api/db/:tabela: o mesmo formato de pedido do 1dollar Database, mas com o banco local.
+// POST /api/db/:tabela: acesso autenticado às tabelas financeiras.
 // Toda consulta leva "user_id = usuário logado": ninguém lê, altera ou apaga dado de outra pessoa.
 import { Router } from 'express'
 import type { Banco, Linha } from './database.js'
@@ -137,5 +137,5 @@ export function rotasDados(banco: Banco) {
   return r
 }
 
-// O site recebe o user_id do próprio usuário (igual à 1dollar); nunca vem linha de outro.
+// O servidor deriva o proprietário do token validado; nunca aceita user_id do cliente.
 const semDono = (l: Linha) => l
