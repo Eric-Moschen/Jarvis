@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { useAuth } from './1dollar-auth'
-import { db } from './1dollar-db'
+import { useAuth } from './auth'
+import { db } from './db'
 import { inScope, todayISO } from './finance'
 import type {
   Escopo,
