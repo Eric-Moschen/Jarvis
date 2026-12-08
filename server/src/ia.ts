@@ -1,5 +1,6 @@
 // Integração de IA do Jarvis. Chaves criptografadas em repouso e usadas somente no servidor.
 import crypto from 'node:crypto'
+import net from 'node:net'
 import { Router } from 'express'
 import type { Banco } from './database.js'
 import { config } from './config.js'
@@ -104,7 +105,7 @@ export function rotasIA(banco: Banco) {
       const apiKey = apiKeyInput ? validText(apiKeyInput, 'a chave da API', 2000) : await chaveAtual()
       if (!apiKey) throw erro(400, 'Informe a chave de API do provedor.')
       const settings: Ajustes = {
-        provider: validText(req.body?.provider, 'o provedor', 80),
+        protocol: (['openai', 'anthropic', 'gemini'].includes(req.body?.protocol) ? req.body.protocol : 'openai') as Ajustes['protocol'],\n        provider: validText(req.body?.provider, 'o provedor', 80),
         baseUrl: validBaseUrl(req.body?.baseUrl),
         textModel: validText(req.body?.textModel, 'o modelo de texto', 160),
         imageModel: validText(req.body?.imageModel, 'o modelo de imagem', 160),
@@ -147,25 +148,39 @@ export function rotasIA(banco: Banco) {
       await banco.query('INSERT INTO ia_uso (user_id, dia, qtd) VALUES (?, ?, 1) ON CONFLICT (user_id, dia) DO UPDATE SET qtd = ia_uso.qtd + 1', [userId, day])
 
       const maxTokens = Number.isInteger(req.body?.maxTokens) ? Math.min(Math.max(req.body.maxTokens, 16), 4000) : 1500
-      const endpoint = settings.baseUrl.replace(/\/$/, '') + '/chat/completions'
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key },
-        body: JSON.stringify({
-          model: settings.textModel,
-          messages,
-          max_tokens: maxTokens,
-          ...(req.body?.json ? { response_format: { type: 'json_object' } } : {}),
-        }),
-        signal: AbortSignal.timeout(60000),
-      })
+      let endpoint = ''
+      let headers: Record<string, string> = { 'content-type': 'application/json' }
+      let payload: Record<string, unknown>
+      if (settings.protocol === 'anthropic') {
+        endpoint = settings.baseUrl.replace(/\/$/, '') + '/messages'
+        headers = { ...headers, 'x-api-key': key, 'anthropic-version': '2023-06-01' }
+        const system = messages.filter((m: any) => m.role === 'system').map((m: any) => m.content).join('\n\n')
+        payload = { model: settings.textModel, max_tokens: maxTokens, messages: messages.filter((m: any) => m.role !== 'system'), ...(system ? { system } : {}) }
+      } else if (settings.protocol === 'gemini') {
+        endpoint = settings.baseUrl.replace(/\/$/, '') + '/models/' + encodeURIComponent(settings.textModel) + ':generateContent?key=' + encodeURIComponent(key)
+        const system = messages.filter((m: any) => m.role === 'system').map((m: any) => m.content).join('\n\n')
+        payload = {
+          contents: messages.filter((m: any) => m.role !== 'system').map((m: any) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+          ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
+          generationConfig: { maxOutputTokens: maxTokens, ...(req.body?.json ? { responseMimeType: 'application/json' } : {}) },
+        }
+      } else {
+        endpoint = settings.baseUrl.replace(/\/$/, '') + '/chat/completions'
+        headers.authorization = 'Bearer ' + key
+        payload = { model: settings.textModel, messages, max_tokens: maxTokens, ...(req.body?.json ? { response_format: { type: 'json_object' } } : {}) }
+      }
+      const response = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(payload), signal: AbortSignal.timeout(60000) })
       const data: any = await response.json().catch(() => ({}))
       if (!response.ok) {
         console.error('[IA] Provedor retornou HTTP', response.status, data?.error?.code ?? '')
         throw erro(502, response.status === 401 || response.status === 403 ? 'O provedor recusou a chave de API. Confira a chave e as permissões.' : 'O provedor de IA não respondeu corretamente. Verifique o modelo, os créditos e a URL base.')
       }
-      const text = data?.choices?.[0]?.message?.content
-      if (typeof text !== 'string') throw erro(502, 'O provedor não retornou texto em formato compatível com chat completions.')
+      const text = settings.protocol === 'anthropic'
+        ? data?.content?.find((item: any) => item?.type === 'text')?.text
+        : settings.protocol === 'gemini'
+          ? data?.candidates?.[0]?.content?.parts?.map((part: any) => part?.text ?? '').join('')
+          : data?.choices?.[0]?.message?.content
+      if (typeof text !== 'string') throw erro(502, 'O provedor não retornou uma resposta de texto válida.')
       res.json({ text })
     } catch (e) { next(e) }
   })
