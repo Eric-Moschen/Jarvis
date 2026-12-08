@@ -145,7 +145,7 @@ export function Dashboard() {
       )
     }
 
-    const gastos = new Map(spendByCategory(view.transacoes, mesAtual).map((s) => [s.categoria, s.valor]))
+    const gastos = new Map(spendByCategory(view.transacoes, mesSelecionado).map((s) => [s.categoria, s.valor]))
     const estourados = view.orcamentos
       .map((o) => ({ o, gasto: gastos.get(o.categoria) ?? 0 }))
       .filter(({ o, gasto }) => o.limite > 0 && gasto / o.limite >= 0.8)
