@@ -76,17 +76,22 @@ export function rotasIA(banco: Banco) {
     const [l] = await banco.query('SELECT valor FROM config WHERE chave = ?', [chave])
     return l ? String(l.valor) : null
   }
-  async function gravarConfig(chave: string, valor: string | null) {
-    await banco.query('DELETE FROM config WHERE chave = ?', [chave])
-    if (valor !== null) await banco.query('INSERT INTO config (chave, valor) VALUES (?, ?)', [chave, valor])
-  }
   async function ajustes(): Promise<Ajustes> {
     const raw = await lerConfig('ai_settings')
     try { return { ...PADRAO, ...(raw ? JSON.parse(raw) : {}) } } catch { return PADRAO }
   }
   async function chaveAtual() {
     const encrypted = await lerConfig('ai_api_key_enc')
-    return encrypted ? decrypt(encrypted) : null
+    if (encrypted) return decrypt(encrypted)
+    // Migra a configuração local antiga, antes salva sem criptografia, para o formato cifrado.
+    const legacy = await lerConfig('openai_key')
+    if (!legacy) return null
+    const sealed = encrypt(legacy)
+    await banco.transacao(async (query) => {
+      await query('DELETE FROM config WHERE chave = ?', ['openai_key'])
+      await query('INSERT INTO config (chave, valor) VALUES (?, ?)', ['ai_api_key_enc', sealed])
+    })
+    return legacy
   }
   const ehAdmin = (req: unknown) => config.admins.includes((req as ReqLogada).email.toLowerCase())
 
@@ -177,7 +182,7 @@ export function rotasIA(banco: Banco) {
         headers.authorization = 'Bearer ' + key
         payload = { model: settings.textModel, messages, max_tokens: maxTokens, ...(req.body?.json ? { response_format: { type: 'json_object' } } : {}) }
       }
-      const response = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(payload), signal: AbortSignal.timeout(60000) })
+      const response = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(payload), signal: AbortSignal.timeout(60000), redirect: 'error' })
       const data: any = await response.json().catch(() => ({}))
       if (!response.ok) {
         console.error('[IA] Provedor retornou HTTP', response.status, data?.error?.code ?? '')
