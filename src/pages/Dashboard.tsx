@@ -161,14 +161,14 @@ export function Dashboard() {
     }
 
     return out.slice(0, 3)
-  }, [view.contas, view.orcamentos, view.transacoes, totaisAtual.despesas, totaisAnterior.despesas, mesAtual])
+  }, [view.contas, view.orcamentos, view.transacoes, totaisAtual.despesas, totaisAnterior.despesas, mesSelecionado])
 
   const nome = firstName(user?.name)
   const titulo = nome ? `Olá, ${nome}` : 'Olá, bem-vindo'
 
   return (
     <div>
-      <PageHeader title={titulo} subtitle={`Resumo de ${monthLabel(mesAtual)}`} />
+      <PageHeader title={titulo} subtitle={`Resumo de ${monthLabel(mesSelecionado)}`} />
 
       {vazio ? (
         <EmptyState
@@ -202,7 +202,7 @@ export function Dashboard() {
               />
             </Card>
             <Card>
-              <Stat label="Receitas (inclui salário seguinte)" value={brl(totaisAtual.receitas)} tone="income" />
+              <Stat label="Receitas (inclui salário seguinte)" value={brl(totaisAtual.receitas)} hint={totaisAtual.salarioMesSeguinte > 0 ? `Salário registrado em ${monthLabel(addMonthsKey(mesSelecionado, 1))}` : 'Sem salário registrado no mês seguinte'} tone="income" />
             </Card>
             <Card>
               <Stat label="Despesas + fatura do ciclo" value={brl(totaisAtual.despesas)} tone="expense" />
@@ -263,7 +263,7 @@ export function Dashboard() {
 
             <Card>
               <h2 className="font-display text-base font-medium text-ink">Despesas por categoria</h2>
-              <p className="text-xs text-soft mt-0.5">{monthLabel(mesAtual)}</p>
+              <p className="text-xs text-soft mt-0.5">{monthLabel(mesSelecionado)}</p>
               {categorias.length === 0 ? (
                 <p className="text-sm text-soft mt-6">Nenhuma despesa registrada neste mês.</p>
               ) : (
