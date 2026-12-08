@@ -100,7 +100,9 @@ export function rotasIA(banco: Banco) {
   r.put('/config', async (req, res, next) => {
     try {
       if (!ehAdmin(req)) throw erro(403, 'Somente administradores listados em ADMIN_EMAILS podem configurar a IA.')
-      const apiKey = validText(req.body?.apiKey, 'a chave da API', 2000)
+      const apiKeyInput = typeof req.body?.apiKey === 'string' ? req.body.apiKey.trim() : ''
+      const apiKey = apiKeyInput ? validText(apiKeyInput, 'a chave da API', 2000) : await chaveAtual()
+      if (!apiKey) throw erro(400, 'Informe a chave de API do provedor.')
       const settings: Ajustes = {
         provider: validText(req.body?.provider, 'o provedor', 80),
         baseUrl: validBaseUrl(req.body?.baseUrl),
