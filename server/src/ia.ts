@@ -6,7 +6,8 @@ import type { Banco } from './database.js'
 import { config } from './config.js'
 import { exigeLogin, type ReqLogada } from './auth.js'
 
-type Ajustes = {\n  protocol: 'openai' | 'anthropic' | 'gemini'
+type Ajustes = {
+  protocol: 'openai' | 'anthropic' | 'gemini'
   provider: string
   baseUrl: string
   textModel: string
@@ -14,7 +15,8 @@ type Ajustes = {\n  protocol: 'openai' | 'anthropic' | 'gemini'
   perVisitorDay: number
   totalDay: number
 }
-const PADRAO: Ajustes = {\n  protocol: 'openai',
+const PADRAO: Ajustes = {
+  protocol: 'openai',
   provider: 'OpenAI',
   baseUrl: 'https://api.openai.com/v1',
   textModel: 'gpt-4o-mini',
@@ -110,7 +112,8 @@ export function rotasIA(banco: Banco) {
       const apiKey = apiKeyInput ? validText(apiKeyInput, 'a chave da API', 2000) : await chaveAtual()
       if (!apiKey) throw erro(400, 'Informe a chave de API do provedor.')
       const settings: Ajustes = {
-        protocol: (['openai', 'anthropic', 'gemini'].includes(req.body?.protocol) ? req.body.protocol : 'openai') as Ajustes['protocol'],\n        protocol: (['openai', 'anthropic', 'gemini'].includes(req.body?.protocol) ? req.body.protocol : 'openai') as Ajustes['protocol'],\n        provider: validText(req.body?.provider, 'o provedor', 80),
+        protocol: (['openai', 'anthropic', 'gemini'].includes(req.body?.protocol) ? req.body.protocol : 'openai') as Ajustes['protocol'],
+        protocol: (['openai', 'anthropic', 'gemini'].includes(req.body?.protocol) ? req.body.protocol : 'openai') as Ajustes['protocol'],\n        provider: validText(req.body?.provider, 'o provedor', 80),
         baseUrl: validBaseUrl(req.body?.baseUrl),
         textModel: validText(req.body?.textModel, 'o modelo de texto', 160),
         imageModel: validText(req.body?.imageModel, 'o modelo de imagem', 160),
