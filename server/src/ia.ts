@@ -113,7 +113,7 @@ export function rotasIA(banco: Banco) {
       if (!apiKey) throw erro(400, 'Informe a chave de API do provedor.')
       const settings: Ajustes = {
         protocol: (['openai', 'anthropic', 'gemini'].includes(req.body?.protocol) ? req.body.protocol : 'openai') as Ajustes['protocol'],
-        protocol: (['openai', 'anthropic', 'gemini'].includes(req.body?.protocol) ? req.body.protocol : 'openai') as Ajustes['protocol'],\n        provider: validText(req.body?.provider, 'o provedor', 80),
+        provider: validText(req.body?.provider, 'o provedor', 80),
         baseUrl: validBaseUrl(req.body?.baseUrl),
         textModel: validText(req.body?.textModel, 'o modelo de texto', 160),
         imageModel: validText(req.body?.imageModel, 'o modelo de imagem', 160),
