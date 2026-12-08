@@ -33,3 +33,14 @@ Para garantias atômicas estritas, a evolução futura recomendada é uma opera�
 ## Faturas no painel
 
 O indicador **Faturas dos cartões** soma o valor das faturas abertas dos cartões incluídos no escopo ativo. O cálculo reutiliza o ciclo de fechamento e vencimento de cada cartão e considera apenas despesas vinculadas ao cartão dentro do ciclo atual.
+
+
+## Competência do salário e fechamento mensal
+
+O lançamento do salário permanece no extrato com a data real do recebimento. Se a descrição começar com **Salário** (por exemplo, `SalárioJaneiro` em 05/01/2027), o painel atribui esse valor ao mês imediatamente anterior (dezembro de 2026). Esse lançamento não altera o status, vencimento ou data de pagamento de nenhuma conta.
+
+O painel permite selecionar o mês de referência. Para esse mês, o resultado gerencial é calculado como:
+
+`receitas não salariais do mês + salário recebido no mês seguinte - despesas sem cartão do mês - compras no cartão até o fechamento do ciclo desse mês`.
+
+As compras no cartão são agrupadas pelo ciclo de fechamento e não são somadas novamente como despesas diretas. O cálculo é apenas gerencial; não cria quitações, contas ou lançamentos adicionais. A identificação do salário depende da descrição iniciar com "Salário".
