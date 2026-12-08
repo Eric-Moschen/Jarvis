@@ -25,7 +25,6 @@ import {
   lastMonths,
   monthKey,
   monthLabel,
-  monthTotals,
   spendByCategory,
 } from '../lib/finance'
 import type { Conta } from '../lib/types'
@@ -117,7 +116,7 @@ export function Dashboard() {
       })
       .sort((a, b) => b.pct - a.pct)
       .slice(0, 4)
-  }, [view.orcamentos, view.transacoes, mesAtual])
+  }, [view.orcamentos, view.transacoes, mesSelecionado])
 
   const ultimas = useMemo(() => view.transacoes.filter((t) => monthKey(t.data) === mesSelecionado).slice(0, 6), [view.transacoes, mesSelecionado])
 
@@ -135,7 +134,7 @@ export function Dashboard() {
     }
 
     const urgentes = view.contas.filter((c) => {
-      if (c.status !== 'pendente') return false
+      if (c.status !== 'pendente' || monthKey(c.vencimento) !== mesSelecionado) return false
       const d = daysUntil(c.vencimento)
       return d <= 3
     })
