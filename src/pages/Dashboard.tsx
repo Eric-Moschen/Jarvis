@@ -168,7 +168,19 @@ export function Dashboard() {
 
   return (
     <div>
-      <PageHeader title={titulo} subtitle={`Resumo de ${monthLabel(mesSelecionado)}`} />
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <PageHeader title={titulo} subtitle={`Resumo de ${monthLabel(mesSelecionado)}`} />
+        <label className="mb-5 flex flex-col gap-1 text-xs text-soft">
+          <span>Mês do painel</span>
+          <select
+            className="min-w-44 rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink outline-none focus:border-primary"
+            value={mesSelecionado}
+            onChange={(e) => setMesSelecionado(e.target.value)}
+          >
+            {mesesDisponiveis.map((mes) => <option key={mes} value={mes}>{monthLabel(mes)}</option>)}
+          </select>
+        </label>
+      </div>
 
       {vazio ? (
         <EmptyState
@@ -315,7 +327,7 @@ export function Dashboard() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <Card>
               <div className="flex items-center justify-between gap-3">
-                <h2 className="font-display text-base font-medium text-ink">Próximos vencimentos</h2>
+                <h2 className="font-display text-base font-medium text-ink">Contas pendentes do mês</h2>
                 <Link
                   to="/contas"
                   className="inline-flex items-center gap-1 text-xs text-primary transition duration-200 hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded"
@@ -399,7 +411,7 @@ export function Dashboard() {
 
             <Card>
               <div className="flex items-center justify-between gap-3">
-                <h2 className="font-display text-base font-medium text-ink">Últimas transações</h2>
+                <h2 className="font-display text-base font-medium text-ink">Transações do mês</h2>
                 <Link
                   to="/transacoes"
                   className="inline-flex items-center gap-1 text-xs text-primary transition duration-200 hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded"
