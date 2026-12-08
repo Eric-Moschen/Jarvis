@@ -76,3 +76,6 @@ server/api/          Entry point para Vercel Functions
 server/db/           Schemas e migrations PostgreSQL/SQLite
 DEPLOYMENT.md        Runbook de produção
 ```
+
+
+O painel permite selecionar o mês de referência. Lançamentos com descrição iniciada por "Salário" são atribuídos, apenas no cálculo gerencial, ao mês anterior ao recebimento. Por exemplo, `SalárioJaneiro` registrado em janeiro compõe o resumo de dezembro e não quita nem altera contas. As despesas do cartão são atribuídas ao ciclo de fechamento do mês selecionado.
