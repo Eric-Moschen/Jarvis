@@ -141,7 +141,7 @@ export function Dashboard() {
     if (urgentes.length > 0) {
       const total = urgentes.reduce((a, c) => a + c.valor, 0)
       out.push(
-        `${urgentes.length} ${urgentes.length === 1 ? 'conta vencida ou vencendo' : 'contas vencidas ou vencendo'} nos próximos dias, somando ${brl(total)}.`,
+        `${urgentes.length} ${urgentes.length === 1 ? 'conta pendente' : 'contas pendentes'} no mês selecionado, somando ${brl(total)}.`,
       )
     }
 
