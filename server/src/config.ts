@@ -45,7 +45,7 @@ export const config = {
   uploadsDir: env.UPLOADS_DIR ?? './uploads',
   /** E-mails que podem configurar a IA na tela Configurar IA (separados por vírgula). */
   admins: (env.ADMIN_EMAILS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
-  openaiKey: env.OPENAI_API_KEY?.trim() || null,
+  aiEncryptionKey: env.AI_ENCRYPTION_KEY?.trim() || null,
   /** Liga o cadastro de novas contas. Depois de criar a sua, pode desligar com ALLOW_SIGNUP=false. */
   cadastroAberto: env.ALLOW_SIGNUP !== 'false',
 }
