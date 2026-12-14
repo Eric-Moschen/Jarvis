@@ -10,7 +10,8 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:financial": "tsx --test ../tests/financial-rules.test.ts"
   },
   "dependencies": {
     "better-sqlite3": "^11.7.0",
