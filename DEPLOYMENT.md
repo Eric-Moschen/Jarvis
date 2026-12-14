@@ -8,7 +8,7 @@ A implantação usa dois projetos Vercel ligados ao mesmo repositório:
 
 1. Crie um projeto Supabase novo.
 2. No SQL Editor, execute o conteúdo completo de `server/db/schema.postgres.sql`.
-3. Execute depois `server/db/migrations/001_supabase_auth.sql`.
+3. Execute depois `server/db/migrations/001_supabase_auth.sql`, `002_email_reminders.sql` e `003_user_preferences.sql`.
 4. Crie um bucket chamado `jarvis-receipts`, **Private**, com limite de 10 MB e MIME types permitidos: `application/pdf`, `image/jpeg`, `image/png`, `image/webp`.
 5. Em Authentication → Providers, habilite Email. Configure Site URL e Redirect URLs com o domínio do frontend Vercel, incluindo `https://SEU-FRONTEND.vercel.app/**`.
 6. Configure SMTP próprio para envio confiável de confirmação e recuperação de senha. O SMTP padrão do Supabase tem limites e não é indicado para produção.
