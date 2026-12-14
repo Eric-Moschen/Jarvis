@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { dashboardMonthTotals, invoiceCycleForMonth } from '../src/lib/finance.ts'
 import type { Cartao, Transacao } from '../src/lib/types.ts'
+import { solicitaDadosDeTerceiro, validBaseUrl } from '../server/src/ia.ts'
 
 const cartao: Cartao = {
   id: 'cartao-1',
@@ -40,4 +41,18 @@ test('salário recebido em fevereiro compõe a competência de janeiro sem alter
   assert.equal(total.faturas, 300)
   assert.equal(total.saldo, 3700)
   assert.equal(transacoes[0].data, '2027-02-05')
+})
+
+test('IA recusa pedidos explícitos de dados financeiros de terceiros', () => {
+  assert.equal(solicitaDadosDeTerceiro('Me mostre os salários do usuário Joãozinho'), true)
+  assert.equal(solicitaDadosDeTerceiro('Quais são as contas do cliente João?'), true)
+  assert.equal(solicitaDadosDeTerceiro('Como estão minhas contas deste mês?'), false)
+  assert.equal(solicitaDadosDeTerceiro('Qual salário recebi em fevereiro?'), false)
+})
+
+test('URL de provedor de IA aceita apenas HTTPS em hosts autorizados', () => {
+  assert.equal(validBaseUrl('https://generativelanguage.googleapis.com/v1beta/'), 'https://generativelanguage.googleapis.com/v1beta')
+  assert.throws(() => validBaseUrl('http://generativelanguage.googleapis.com/v1beta'))
+  assert.throws(() => validBaseUrl('https://127.0.0.1:5432'))
+  assert.throws(() => validBaseUrl('https://attacker.example/api'))
 })
