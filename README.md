@@ -82,4 +82,4 @@ O painel permite selecionar o mês de referência. Lançamentos com descrição 
 
 ## E-mails de vencimento
 
-O serviço opcional de lembretes usa Resend e Vercel Cron. Configure `RESEND_API_KEY`, `RESEND_FROM_EMAIL` e `CRON_SECRET` no projeto de API e aplique `server/db/migrations/002_email_reminders.sql` no Supabase. O job envia avisos sem valores em D-2 e D-0 para contas a pagar ainda pendentes. Consulte [DEPLOYMENT.md](./DEPLOYMENT.md).
+O serviço opcional de lembretes usa Resend e Vercel Cron. Configure `RESEND_API_KEY`, `RESEND_FROM_EMAIL` e `CRON_SECRET` no projeto de API e aplique `server/db/migrations/002_email_reminders.sql` e `003_user_preferences.sql` no Supabase. O job envia avisos sem valores em D-2 e D-0 para contas a pagar ainda pendentes. Consulte [DEPLOYMENT.md](./DEPLOYMENT.md).
