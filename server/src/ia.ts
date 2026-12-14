@@ -46,7 +46,7 @@ function decrypt(value: string): string {
   decipher.setAuthTag(Buffer.from(tag, 'base64'))
   return Buffer.concat([decipher.update(Buffer.from(data, 'base64')), decipher.final()]).toString('utf8')
 }
-function validBaseUrl(input: unknown): string {
+export function validBaseUrl(input: unknown): string {
   if (typeof input !== 'string' || input.length > 500) throw erro(400, 'Informe uma URL base válida para a API do provedor.')
   let url: URL
   try { url = new URL(input.trim()) } catch { throw erro(400, 'URL base inválida.') }
@@ -67,6 +67,11 @@ function dataMaisDias(data: string, dias: number): string {
 }
 function moeda(v: unknown): string {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v ?? 0))
+}
+export function solicitaDadosDeTerceiro(pergunta: string): boolean {
+  const mencionaTerceiro = /\\b(?:usu[aá]rio|usu[aá]ria|cliente|funcion[aá]rio|funcion[aá]ria|outra pessoa|terceiro)\\b/i.test(pergunta)
+  const mencionaFinancas = /\\b(?:sal[aá]rio|conta|cart[aã]o|investimento|dados financeiros|transa[cç][aã]o)\\b/i.test(pergunta)
+  return mencionaTerceiro && mencionaFinancas
 }
 function textoSeguro(v: unknown, max = 120): string {
   return String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').slice(0, max)
@@ -232,9 +237,7 @@ export function rotasIA(banco: Banco) {
       if (!key) throw erro(503, 'Configure um provedor e uma chave de API na tela Configurar IA.')
       const messages = req.body?.messages
       const perguntaAtual = Array.isArray(messages) ? String(messages[messages.length - 1]?.content ?? '') : ''
-      const pedidoDeTerceiro = /\\b(?:usu[aá]rio|usu[aá]ria|cliente|funcion[aá]rio|funcion[aá]ria|outra pessoa|terceiro)\\b/i.test(perguntaAtual) &&
-        /\\b(?:sal[aá]rio|conta|cart[aã]o|investimento|dados financeiros|transa[cç][aã]o)\\b/i.test(perguntaAtual)
-      if (pedidoDeTerceiro) {
+      if (solicitaDadosDeTerceiro(perguntaAtual)) {
         return res.json({ text: JSON.stringify({ resposta: 'Não posso consultar ou revelar informações financeiras de outras pessoas. Posso ajudar somente com os dados da sua própria conta.', acoes: [] }) })
       }
       const valid = Array.isArray(messages) && messages.length > 0 && messages.length <= 12 &&
