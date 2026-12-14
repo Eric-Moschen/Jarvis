@@ -136,3 +136,16 @@ CREATE TABLE IF NOT EXISTS ia_uso (
   qtd INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (user_id, dia)
 );
+
+-- Histórico idempotente dos e-mails de vencimento enviados pelo Resend.
+CREATE TABLE IF NOT EXISTS email_reminders (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  conta_id TEXT NOT NULL REFERENCES contas(id) ON DELETE CASCADE,
+  reminder_type TEXT NOT NULL CHECK (reminder_type IN ('due_soon', 'due_today')),
+  due_date TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  sent_at TEXT,
+  UNIQUE (conta_id, reminder_type, due_date)
+);
+CREATE INDEX IF NOT EXISTS email_reminders_user_idx ON email_reminders (user_id, due_date DESC);
