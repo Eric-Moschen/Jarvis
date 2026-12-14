@@ -70,7 +70,7 @@ function moeda(v: unknown): string {
 }
 export function solicitaDadosDeTerceiro(pergunta: string): boolean {
   const mencionaTerceiro = /\\b(?:usu[aá]rio|usu[aá]ria|cliente|funcion[aá]rio|funcion[aá]ria|outra pessoa|terceiro)\\b/i.test(pergunta)
-  const mencionaFinancas = /\\b(?:sal[aá]rio|conta|cart[aã]o|investimento|dados financeiros|transa[cç][aã]o)\\b/i.test(pergunta)
+  const mencionaFinancas = /\\b(?:sal[aá]rios?|contas?|cart[aã]o(?:s)?|investimentos?|dados financeiros|transa[cç][aã]o(?:es)?)\\b/i.test(pergunta)
   return mencionaTerceiro && mencionaFinancas
 }
 function textoSeguro(v: unknown, max = 120): string {
