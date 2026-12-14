@@ -26,7 +26,8 @@ function normalizar(row?: Record<string, unknown>): Preferencias {
 }
 function aplicarTema(tema: Tema, compacto: boolean) {
   const sistemaClaro = window.matchMedia?.('(prefers-color-scheme: light)').matches ?? false
-  document.documentElement.dataset.theme = tema === 'system' ? (sistemaClaro ? 'light' : 'dark') : tema\n  document.documentElement.classList.toggle('modo-compacto', compacto)
+  document.documentElement.dataset.theme = tema === 'system' ? (sistemaClaro ? 'light' : 'dark') : tema
+  document.documentElement.classList.toggle('modo-compacto', compacto)
 }
 
 export function PreferencesProvider({ children }: { children: ReactNode }) {
