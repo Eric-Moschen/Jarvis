@@ -18,6 +18,8 @@ import { Assistente } from './pages/Assistente'
 import { Admin } from './pages/Admin'
 import { Login } from './pages/Login'
 import { SessionTimeout } from './components/SessionTimeout'
+import { PreferencesProvider } from './lib/PreferencesContext'
+import { Configuracoes } from './pages/Configuracoes'
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth()
@@ -59,9 +61,11 @@ export default function App() {
             <RequireAuth>
               <FinanceProvider>
                 <PerfilGate>
-                  <JarvisProvider>
-                    <Layout />
-                  </JarvisProvider>
+                  <PreferencesProvider>
+                    <JarvisProvider>
+                      <Layout />
+                    </JarvisProvider>
+                  </PreferencesProvider>
                 </PerfilGate>
               </FinanceProvider>
             </RequireAuth>
@@ -77,6 +81,7 @@ export default function App() {
           <Route path="/alertas" element={<Alertas />} />
           <Route path="/assistente" element={<Assistente />} />
           <Route path="/admin" element={<Admin />} />
+          <Route path="/configuracoes" element={<Configuracoes />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
