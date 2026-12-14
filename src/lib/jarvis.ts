@@ -14,7 +14,7 @@ export const ROTAS = {
   relatorios: '/relatorios',
   alertas: '/alertas',
   jarvis: '/assistente',
-  configuracoes: '/admin',
+  configuracoes: '/configuracoes',
 } as const
 export type NomeRota = keyof typeof ROTAS
 
