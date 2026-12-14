@@ -60,6 +60,7 @@ const MORE_NAV: NavItem[] = [
   { to: '/investimentos', label: 'Investimentos', icon: TrendingUp },
   { to: '/relatorios', label: 'Relatórios', icon: FileBarChart },
   { to: '/alertas', label: 'Alertas', icon: Bell },
+  { to: '/configuracoes', label: 'Configurações', icon: Settings },
   { to: '/admin', label: 'Configurar IA', icon: Settings },
 ]
 
