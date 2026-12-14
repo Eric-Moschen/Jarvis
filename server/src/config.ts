@@ -46,6 +46,10 @@ export const config = {
   /** E-mails que podem configurar a IA na tela Configurar IA (separados por vírgula). */
   admins: (env.ADMIN_EMAILS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
   aiEncryptionKey: env.AI_ENCRYPTION_KEY?.trim() || null,
+  /** Segredo exclusivo para autenticar o cron de lembretes. */
+  cronSecret: env.CRON_SECRET?.trim() || null,
+  resendApiKey: env.RESEND_API_KEY?.trim() || null,
+  resendFromEmail: env.RESEND_FROM_EMAIL?.trim() || null,
   /** Liga o cadastro de novas contas. Depois de criar a sua, pode desligar com ALLOW_SIGNUP=false. */
   cadastroAberto: env.ALLOW_SIGNUP !== 'false',
 }
