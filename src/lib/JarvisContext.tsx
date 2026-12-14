@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { ai } from './ai'
 import { brl, fmtDate, gerarParcelas, monthLabel, todayISO } from './finance'
 import { useFinance } from './FinanceContext'
+import { usePreferences } from './PreferencesContext'
 import {
   EXEMPLOS,
   interpretarLocal,
@@ -73,9 +74,15 @@ const MAX_MENSAGENS = 80
 
 export function JarvisProvider({ children }: { children: ReactNode }) {
   const fin = useFinance()
+  const preferencias = usePreferences()
   const navigate = useNavigate()
   const [mensagens, setMensagens] = useState<MensagemJarvis[]>([BOAS_VINDAS])
   const [pensando, setPensando] = useState(false)
+  useEffect(() => {
+    setMensagens((current) => current.length === 1 && current[0].id === 'inicio'
+      ? [{ ...BOAS_VINDAS, texto: BOAS_VINDAS.texto.replace('eu sou o Jarvis', 'eu sou o ' + preferencias.nome_jarvis) }]
+      : current)
+  }, [preferencias.nome_jarvis])
   const [voz, setVoz] = useState(false)
   const [iaConfigurada, setIaConfigurada] = useState<boolean | null>(null)
   const finRef = useRef(fin)
