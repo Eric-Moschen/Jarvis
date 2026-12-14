@@ -24,9 +24,9 @@ function normalizar(row?: Record<string, unknown>): Preferencias {
     modo_compacto: row?.modo_compacto === true || row?.modo_compacto === 1,
   }
 }
-function aplicarTema(tema: Tema) {
+function aplicarTema(tema: Tema, compacto: boolean) {
   const sistemaClaro = window.matchMedia?.('(prefers-color-scheme: light)').matches ?? false
-  document.documentElement.dataset.theme = tema === 'system' ? (sistemaClaro ? 'light' : 'dark') : tema
+  document.documentElement.dataset.theme = tema === 'system' ? (sistemaClaro ? 'light' : 'dark') : tema\n  document.documentElement.classList.toggle('modo-compacto', compacto)
 }
 
 export function PreferencesProvider({ children }: { children: ReactNode }) {
@@ -56,12 +56,12 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   }, [user?.id])
 
   useEffect(() => {
-    aplicarTema(prefs.tema)
+    aplicarTema(prefs.tema, prefs.modo_compacto)
     const media = window.matchMedia?.('(prefers-color-scheme: light)')
-    const atualizar = () => { if (prefs.tema === 'system') aplicarTema('system') }
+    const atualizar = () => { if (prefs.tema === 'system') aplicarTema('system', prefs.modo_compacto) }
     media?.addEventListener?.('change', atualizar)
     return () => media?.removeEventListener?.('change', atualizar)
-  }, [prefs.tema])
+  }, [prefs.tema, prefs.modo_compacto])
 
   const salvar = useCallback(async (patch: Partial<Preferencias>) => {
     if (!user) throw new Error('Entre na sua conta para salvar preferências.')
