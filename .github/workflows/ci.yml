@@ -29,3 +29,5 @@ jobs:
         run: npm --prefix server install --no-audit --no-fund
       - name: Backend typecheck
         run: npm --prefix server run typecheck
+      - name: Financial regression tests
+        run: npm --prefix server run test:financial
