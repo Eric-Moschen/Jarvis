@@ -41,7 +41,7 @@ O lançamento do salário permanece no extrato com a data real do recebimento. S
 
 O painel permite selecionar o mês de referência. Para esse mês, o resultado gerencial é calculado como:
 
-`receitas não salariais do mês + salário recebido no mês seguinte - despesas sem cartão do mês - compras no cartão até o fechamento do ciclo desse mês`.
+`receitas não salariais do mês + salário recebido no mês seguinte - despesas sem cartão do mês - compras no cartão dentro do período de vencimento da competência selecionada`.
 
 As compras no cartão são agrupadas pelo ciclo de fechamento e não são somadas novamente como despesas diretas. O cálculo é apenas gerencial; não cria quitações, contas ou lançamentos adicionais. A identificação do salário depende da descrição iniciar com "Salário".
 
