@@ -195,7 +195,15 @@ export function rotasIA(banco: Banco) {
       const settings: Ajustes = {
         protocol,
         provider: validText(req.body?.provider, 'o provedor', 80),
-        baseUrl: (() => {\n          const url = new URL(validBaseUrl(req.body?.baseUrl))\n          if (protocol === 'gemini') {\n            if (url.hostname !== 'generativelanguage.googleapis.com') throw erro(400, 'Para Google Gemini, use generativelanguage.googleapis.com.')\n            url.pathname = '/v1beta'\n            url.search = ''\n          }\n          return url.toString().replace(/\\/$/, '')\n        })(),
+        baseUrl: (() => {
+          const url = new URL(validBaseUrl(req.body?.baseUrl))
+          if (protocol === 'gemini') {
+            if (url.hostname !== 'generativelanguage.googleapis.com') throw erro(400, 'Para Google Gemini, use generativelanguage.googleapis.com.')
+            url.pathname = '/v1beta'
+            url.search = ''
+          }
+          return url.toString().replace(/\/$/, '')
+        })(),
         textModel: validText(req.body?.textModel, 'o modelo de texto', 160),
         imageModel: typeof req.body?.imageModel === 'string' ? req.body.imageModel.trim().slice(0, 160) : '',
         perVisitorDay: Number.isInteger(req.body?.perVisitorDay) ? Math.min(Math.max(req.body.perVisitorDay, 1), 1000) : PADRAO.perVisitorDay,
