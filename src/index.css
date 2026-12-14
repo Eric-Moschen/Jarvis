@@ -42,3 +42,22 @@ input, select, textarea { color-scheme: dark; }
   html, body, #root { height: auto; background: #fff; color: #111; }
   .privacidade .tabular { filter: none; }
 }
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-bg: #f4f6fa;
+  --color-surface: #ffffff;
+  --color-surface-2: #e9eef5;
+  --color-line: #d7deea;
+  --color-ink: #172033;
+  --color-soft: #64748b;
+  --color-primary: #0284c7;
+  --color-primary-ink: #ffffff;
+  --color-income: #059669;
+  --color-expense: #e11d48;
+  --color-warn: #b45309;
+}
+:root[data-theme="dark"] { color-scheme: dark; }
+.modo-compacto .gap-6 { gap: 1rem; }
+.modo-compacto .p-4 { padding: 0.75rem; }
+.modo-compacto .py-4 { padding-top: 0.65rem; padding-bottom: 0.65rem; }
