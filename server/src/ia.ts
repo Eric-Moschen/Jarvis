@@ -233,6 +233,12 @@ export function rotasIA(banco: Banco) {
       const key = await chaveAtual()
       if (!key) throw erro(503, 'Configure um provedor e uma chave de API na tela Configurar IA.')
       const messages = req.body?.messages
+      const perguntaAtual = Array.isArray(messages) ? String(messages[messages.length - 1]?.content ?? '') : ''
+      const pedidoDeTerceiro = /\\b(?:usu[aá]rio|usu[aá]ria|cliente|funcion[aá]rio|funcion[aá]ria|outra pessoa|terceiro)\\b/i.test(perguntaAtual) &&
+        /\\b(?:sal[aá]rio|conta|cart[aã]o|investimento|dados financeiros|transa[cç][aã]o)\\b/i.test(perguntaAtual)
+      if (pedidoDeTerceiro) {
+        return res.json({ text: JSON.stringify({ resposta: 'Não posso consultar ou revelar informações financeiras de outras pessoas. Posso ajudar somente com os dados da sua própria conta.', acoes: [] }) })
+      }
       const valid = Array.isArray(messages) && messages.length > 0 && messages.length <= 12 &&
         messages.every((m: any) => ['user', 'assistant'].includes(m?.role) && typeof m.content === 'string' && m.content.length <= 4000)
       if (!valid || messages[messages.length - 1]?.role !== 'user') throw erro(400, 'Mensagens inválidas.')
