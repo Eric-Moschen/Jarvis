@@ -1,12 +1,15 @@
 import crypto from 'node:crypto'
 import { Router } from 'express'
 import type { Banco } from './database.js'
+import { config } from './config.js'
 
 const TIME_ZONE = 'America/Sao_Paulo'
 const erro = (status: number, message: string) => Object.assign(new Error(message), { status })
 
 function dataLocalISO(date = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date)
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date)
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]))
+  return `${values.year}-${values.month}-${values.day}`
 }
 function adicionarDias(iso: string, dias: number): string {
   const d = new Date(iso + 'T12:00:00.000Z')
@@ -28,12 +31,12 @@ export function rotasLembretesEmail(banco: Banco) {
 
   r.get('/due-reminders', async (req, res, next) => {
     try {
-      const secret = process.env.CRON_SECRET
-      const resendKey = process.env.RESEND_API_KEY
-      const remetente = process.env.RESEND_FROM_EMAIL
+      const secret = config.cronSecret
+      const resendKey = config.resendApiKey
+      const remetente = config.resendFromEmail
       if (!secret || secret.length < 32) throw erro(503, 'CRON_SECRET não está configurado corretamente.')
       if (!resendKey || !remetente) throw erro(503, 'Configure RESEND_API_KEY e RESEND_FROM_EMAIL no servidor.')
-      if (!segredoValido(req.header('authorization')?.replace(/^Bearer\s+/i, ''), secret)) {
+      if (!segredoValido(req.header('authorization')?.replace(/^Bearer\\s+/i, ''), secret)) {
         return res.status(401).json({ error: 'Não autorizado.' })
       }
 
@@ -51,6 +54,13 @@ export function rotasLembretesEmail(banco: Banco) {
       let enviados = 0
       let ignorados = 0
       for (const conta of contas) {
+        // Revalida o status antes do envio para não avisar uma conta paga após a consulta inicial.
+        const [aindaPendente] = await banco.query(
+          "SELECT id FROM contas WHERE id = ? AND user_id = ? AND tipo = 'pagar' AND status = 'pendente' AND vencimento = ?",
+          [conta.id, conta.user_id, conta.vencimento],
+        )
+        if (!aindaPendente) { ignorados++; continue }
+
         const tipo = String(conta.vencimento) === hoje ? 'due_today' : 'due_soon'
         const [claim] = await banco.query(
           `INSERT INTO email_reminders (id, user_id, conta_id, reminder_type, due_date, created_at)
@@ -69,6 +79,7 @@ export function rotasLembretesEmail(banco: Banco) {
           ? `Lembrete Jarvis: a conta "${String(conta.descricao)}" vence hoje (${vencimento}). Se já foi paga, atualize o status no Jarvis.`
           : `Lembrete Jarvis: a conta "${String(conta.descricao)}" vence em 2 dias (${vencimento}).`
         const html = `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#172033"><h2>${assunto}</h2><p>A conta <strong>${descricao}</strong> ${hojeVence ? 'vence hoje' : 'vence em 2 dias'} (${vencimento}).</p><p>${hojeVence ? 'Se já foi paga, atualize o status no Jarvis.' : 'Acesse o Jarvis para consultar os detalhes.'}</p><p style="color:#64748b;font-size:12px">Este aviso não contém valores financeiros. Você recebeu porque há uma conta pendente cadastrada em sua conta Jarvis.</p></div>`
+
         try {
           const response = await fetch('https://api.resend.com/emails', {
             method: 'POST',
@@ -78,9 +89,8 @@ export function rotasLembretesEmail(banco: Banco) {
             redirect: 'error',
           })
           if (!response.ok) {
-            const status = response.status
             await banco.query('DELETE FROM email_reminders WHERE id = ?', [claim.id])
-            console.error('[email-reminder] Resend recusou envio; HTTP', status)
+            console.error('[email-reminder] Resend recusou envio; HTTP', response.status)
             continue
           }
           await banco.query('UPDATE email_reminders SET sent_at = ? WHERE id = ?', [new Date().toISOString(), claim.id])
