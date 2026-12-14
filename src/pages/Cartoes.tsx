@@ -179,11 +179,15 @@ export function Cartoes() {
 
                   {aberto && (
                     <div className="mt-3 border-t border-line pt-3">
-                      {fatura.itens.length === 0 ? (
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-soft">
+                        <span>Período: {fmtDate(faturaMes.inicio)} a {fmtDate(faturaMes.fim)}</span>
+                        <strong className="tabular text-ink">Total: {brl(faturaMes.total)}</strong>
+                      </div>
+                      {faturaMes.itens.length === 0 ? (
                         <p className="text-sm text-soft">Nenhuma compra nesta fatura</p>
                       ) : (
                         <ul className="divide-y divide-line">
-                          {fatura.itens.map((t) => (
+                          {faturaMes.itens.map((t) => (
                             <li key={t.id} className="flex items-center justify-between gap-3 py-2">
                               <div className="min-w-0">
                                 <div className="truncate text-sm text-ink">{t.descricao}</div>
