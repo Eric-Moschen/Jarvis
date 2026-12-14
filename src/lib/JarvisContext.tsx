@@ -1,6 +1,6 @@
 // Conversa com o Jarvis: entende o pedido, executa as ações no sistema e guarda o histórico
 // só na memória da aba (nada da conversa é salvo no banco nem no navegador).
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ai } from './ai'
 import { brl, fmtDate, gerarParcelas, monthLabel, todayISO } from './finance'
