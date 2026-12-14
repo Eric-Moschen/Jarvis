@@ -21,7 +21,6 @@ const PADRAO: Ajustes = {
 }
 const erro = (status: number, msg: string) => Object.assign(new Error(msg), { status })
 const hoje = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
-const dica = (k: string | null) => (k ? k.slice(0, 3) + '...' + k.slice(-4) : null)
 const HOSTS_IA = new Set([
   'api.openai.com', 'api.anthropic.com', 'generativelanguage.googleapis.com',
   'openrouter.ai', 'api.groq.com', 'api.deepseek.com', 'api.mistral.ai', 'api.together.xyz',
@@ -179,7 +178,7 @@ export function rotasIA(banco: Banco) {
       const key = await chaveAtual()
       const [usage] = await banco.query('SELECT qtd FROM ia_uso WHERE user_id = ? AND dia = ?', [(req as ReqLogada).userId, hoje()])
       const settings = admin ? await ajustes() : null
-      res.json({ configured: !!key, admin, hint: admin ? dica(key) : null, settings, usedToday: Number(usage?.qtd ?? 0) })
+      res.json({ configured: !!key, admin, hint: null, settings, usedToday: Number(usage?.qtd ?? 0) })
     } catch (e) { next(e) }
   })
 
@@ -214,7 +213,7 @@ export function rotasIA(banco: Banco) {
         await query('INSERT INTO config (chave, valor) VALUES (?, ?)', ['ai_api_key_enc', encrypted])
         await query('INSERT INTO config (chave, valor) VALUES (?, ?)', ['ai_settings', JSON.stringify(settings)])
       })
-      res.json({ configured: true, hint: dica(apiKey), settings })
+      res.json({ configured: true, hint: null, settings })
     } catch (e) { next(e) }
   })
 
