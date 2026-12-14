@@ -53,7 +53,7 @@ O procedimento de configuração, variáveis, SQL inicial, bucket e checklist es
 - **Lançamentos** compõem o extrato financeiro. Ao cadastrar um novo lançamento, a opção de incluí-lo também na aba Contas é opcional e vem desmarcada.
 - Quando habilitada, uma despesa cria uma conta a pagar e uma receita cria uma conta a receber. Descrição, valor, categoria e escopo são herdados; o vencimento inicial usa a data do lançamento.
 - Em lançamentos parcelados, cada parcela gera uma conta correspondente, com sua data e valor. Editar um lançamento existente não cria contas automaticamente.
-- O painel soma as faturas abertas dos cartões visíveis no escopo selecionado, respeitando o ciclo de fechamento de cada cartão.
+- O painel soma as faturas abertas dos cartões visíveis no escopo selecionado. O histórico mensal identifica cada fatura pelo mês de vencimento e considera o período entre vencimentos.
 
 Detalhes em [docs/FINANCIAL_RULES.md](./docs/FINANCIAL_RULES.md).
 
