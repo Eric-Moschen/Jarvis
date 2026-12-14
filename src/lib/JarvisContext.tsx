@@ -6,11 +6,9 @@ import { ai } from './ai'
 import { brl, fmtDate, gerarParcelas, monthLabel, todayISO } from './finance'
 import { useFinance } from './FinanceContext'
 import {
-  contextoFinanceiro,
   EXEMPLOS,
   interpretarLocal,
   lerRespostaIA,
-  promptSistema,
   ROTAS,
   type AcaoJarvis,
   type NomeRota,
@@ -215,7 +213,6 @@ export function JarvisProvider({ children }: { children: ReactNode }) {
         } else if (await statusIA()) {
           try {
             const f = finRef.current
-            const escopos = f.escopoFixo ? `somente ${f.escopoFixo}` : 'pessoal e empresa'
             const historico = historicoRef.current
               .filter((m) => m.id !== 'inicio')
               .slice(-10)
@@ -224,7 +221,6 @@ export function JarvisProvider({ children }: { children: ReactNode }) {
               json: true,
               maxTokens: 900,
               messages: [
-                { role: 'system', content: promptSistema(hoje, escopos, contextoFinanceiro(f.view, hoje, f.perfil?.nome_empresa)) },
                 ...historico,
                 { role: 'user', content: texto },
               ],
