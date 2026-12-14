@@ -82,3 +82,20 @@ Fazer redeploy do frontend após cadastrar as variáveis. Atualizar `APP_ORIGIN`
 ## Configuração de provedores de IA
 
 Cadastre `AI_ENCRYPTION_KEY` no ambiente Production do projeto da API antes de salvar credenciais. Gere com `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. Não altere essa variável depois de armazenar a primeira chave, a menos que migre/recripte as credenciais. Na tela Configurar IA, selecione o protocolo (OpenAI compatível, Anthropic Messages ou Gemini), URL base, modelo e chave. A chave é protegida com AES-256-GCM no banco e não é enviada de volta ao frontend. Para provedores OpenAI-compatible, use o endpoint base do provedor (por exemplo, OpenRouter ou Groq).
+
+## 6. E-mails de vencimento (Resend)
+
+O Jarvis envia avisos sem valores financeiros: dois dias antes do vencimento e no próprio dia, somente enquanto a conta estiver pendente. O job usa o fuso `America/Sao_Paulo` e roda diariamente às 09:00 (horário de Brasília), por meio de Vercel Cron.
+
+1. Crie uma conta em [Resend](https://resend.com) e valide um domínio/remetente em [Domains](https://resend.com/domains).
+2. No projeto Vercel da **API** (Root Directory `server`), configure em Production:
+   - `RESEND_API_KEY`: chave criada no Resend.
+   - `RESEND_FROM_EMAIL`: remetente verificado, por exemplo `Jarvis <avisos@seudominio.com>`.
+   - `CRON_SECRET`: segredo aleatório com pelo menos 32 caracteres. Gere com `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
+3. Execute `server/db/migrations/002_email_reminders.sql` no SQL Editor do Supabase depois da migration 001. Em instalações SQLite locais, a tabela é criada automaticamente pelo schema.
+4. Faça deploy do projeto API. O arquivo `server/vercel.json` agenda `GET /api/cron/due-reminders` diariamente às 12:00 UTC (09:00 em São Paulo).
+5. Confirme que a conta Resend está apta a enviar para os destinatários pretendidos.
+
+O endpoint de cron exige `Authorization: Bearer <CRON_SECRET>`, compara o segredo em tempo constante e não aceita chamadas sem autenticação. O registro único por conta, tipo de lembrete e vencimento evita e-mails duplicados em execuções repetidas. Se o Resend falhar, a reserva é removida para permitir nova tentativa. A mensagem inclui somente a descrição e a data de vencimento; nenhum valor é incluído.
+
+**Atenção:** em Vercel, confirme no painel do projeto API se o Cron foi reconhecido para o Root Directory `server`. O agendamento não envia e-mails retroativos para contas cujo vencimento já passou.
