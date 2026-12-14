@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ChevronDown, ChevronUp, CreditCard, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useFinance } from '../lib/FinanceContext'
-import { brl, fmtDate, openInvoice, parcelaLabel, percent, usedLimit } from '../lib/finance'
+import { brl, fmtDate, invoiceTotalForMonth, monthKey, openInvoice, parcelaLabel, percent, todayISO, usedLimit } from '../lib/finance'
 import type { Cartao, Escopo } from '../lib/types'
 import {
   Button,
@@ -24,6 +24,7 @@ export function Cartoes() {
   const [editing, setEditing] = useState<Cartao | null>(null)
   const [expandido, setExpandido] = useState<string | null>(null)
   const [erro, setErro] = useState<string | null>(null)
+  const [mesFatura, setMesFatura] = useState(() => monthKey(todayISO()))
 
   const resumo = useMemo(() => {
     let fatura = 0
@@ -79,6 +80,14 @@ export function Cartoes() {
         </div>
       </Card>
 
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4">
+        <div>
+          <label htmlFor="mes-fatura" className="block text-sm font-medium text-ink">Histórico mensal de faturas</label>
+          <p className="mt-1 text-xs text-soft">Selecione a competência para consultar as compras de cada cartão.</p>
+        </div>
+        <input id="mes-fatura" type="month" value={mesFatura} onChange={(e) => setMesFatura(e.target.value)} className={inputClass + ' w-auto'} />
+      </div>
+
       {erro && (
         <div className="mb-4">
           <ErrorNote message={erro} />
@@ -101,6 +110,7 @@ export function Cartoes() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {view.cartoes.map((cartao) => {
             const fatura = openInvoice(cartao, all.transacoes)
+            const faturaMes = invoiceTotalForMonth(cartao, all.transacoes, mesFatura)
             const usado = usedLimit(cartao, all.transacoes)
             const pct = percent(usado, cartao.limite)
             const tone = pct > 100 ? 'expense' : pct > 80 ? 'warn' : 'primary'
@@ -164,7 +174,7 @@ export function Cartoes() {
                     className="inline-flex items-center gap-1.5 text-sm text-primary transition duration-200 hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-lg"
                   >
                     {aberto ? <ChevronUp size={16} strokeWidth={2} /> : <ChevronDown size={16} strokeWidth={2} />}
-                    Ver lançamentos da fatura
+                    Ver lançamentos da fatura selecionada
                   </button>
 
                   {aberto && (
