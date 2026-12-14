@@ -41,6 +41,16 @@ O lançamento do salário permanece no extrato com a data real do recebimento. S
 
 O painel permite selecionar o mês de referência. Para esse mês, o resultado gerencial é calculado como:
 
-`receitas não salariais do mês + salário recebido no mês seguinte - despesas sem cartão do mês - compras no cartão até o fechamento do ciclo desse mês`.
+`receitas não salariais do mês + salário recebido no mês seguinte - despesas sem cartão do mês - compras no cartão dentro do período de vencimento da competência selecionada`.
 
-As compras no cartão são agrupadas pelo ciclo de fechamento e não são somadas novamente como despesas diretas. O cálculo é apenas gerencial; não cria quitações, contas ou lançamentos adicionais. A identificação do salário depende da descrição iniciar com "Salário".
+As compras no cartão são agrupadas pelo período entre vencimentos da competência selecionada e não são somadas novamente como despesas diretas. O cálculo é apenas gerencial; não cria quitações, contas ou lançamentos adicionais. A identificação do salário depende da descrição iniciar com "Salário".
+
+## Faturas mensais por vencimento
+
+A competência escolhida na tela Cartões identifica o mês em que a fatura vence. O período da fatura começa no dia seguinte ao vencimento do mês anterior e termina no dia de vencimento da competência selecionada. Quando o dia não existe em determinado mês (por exemplo, dia 31 em fevereiro), utiliza-se o último dia daquele mês. O total considera somente despesas vinculadas ao cartão dentro desse intervalo, inclusive os limites das datas inicial e final.
+
+O indicador de fatura aberta continua mostrando o ciclo operacional atual do cartão; o seletor de histórico permite consultar competências anteriores e futuras separadamente.
+
+## Salário recebido no mês seguinte
+
+Para o cálculo gerencial, uma receita cuja descrição começa com "Salário" e cuja data de recebimento está no mês seguinte é atribuída ao mês anterior. Assim, salário recebido em fevereiro compõe o resumo de janeiro. Isso não altera a data real do lançamento e não marca contas automaticamente como pagas: a liquidação de cada obrigação continua sendo uma ação explícita do usuário.

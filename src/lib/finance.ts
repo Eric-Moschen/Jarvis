@@ -155,10 +155,15 @@ export function percent(value: number, total: number) {
  */
 export function invoiceCycleForMonth(c: Cartao, key: string) {
   const [year, month] = key.split('-').map(Number)
-  const close = clampDay(year, month - 1, c.dia_fechamento)
-  const previousClose = clampDay(year, month - 2, c.dia_fechamento)
-  const start = nextDay(previousClose)
-  return { inicio: toISO(start), fim: toISO(close) }
+  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
+    throw new Error('Competência de fatura inválida.')
+  }
+  // A fatura é identificada pelo mês do vencimento: começa no dia seguinte
+  // ao vencimento anterior e termina no vencimento da competência selecionada.
+  const vencimentoAtual = clampDay(year, month - 1, c.dia_vencimento)
+  const vencimentoAnterior = clampDay(year, month - 2, c.dia_vencimento)
+  const inicio = nextDay(vencimentoAnterior)
+  return { inicio: toISO(inicio), fim: toISO(vencimentoAtual) }
 }
 
 /** Compras no cartão atribuídas ao ciclo de fechamento do mês informado. */

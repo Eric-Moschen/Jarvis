@@ -9,6 +9,7 @@ import { rotasDados } from './dados.js'
 import { rotasArquivos } from './arquivos.js'
 import { rotasSupabaseStorage } from './storage-supabase.js'
 import { rotasIA } from './ia.js'
+import { rotasLembretesEmail } from './lembretes-email.js'
 import { ErroDados } from './tabelas.js'
 
 const banco = await abrirBanco()
@@ -44,6 +45,7 @@ app.use('/api/storage', config.isVercel ? rotasSupabaseStorage(banco) : rotasArq
 if (!config.isVercel) app.use('/api/auth', rotasAuth(banco))
 app.use('/api/db', rotasDados(banco))
 app.use('/api/ai', rotasIA(banco))
+app.use('/api/cron', rotasLembretesEmail(banco))
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Rota não encontrada.' }))
 
 // Depois do "npm run build:local", o servidor também entrega o site pronto (pasta dist).

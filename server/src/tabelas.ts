@@ -25,6 +25,12 @@ export const TABELAS: Record<string, Tabela> = {
     protegidas: ['user_id', 'criado_em'],
     geraId: false,
   },
+  preferencias_usuario: {
+    chave: 'user_id',
+    colunas: { ...comum, nome_jarvis: 'texto', tema: 'texto', voz_ativa: 'inteiro', modo_compacto: 'inteiro', atualizado_em: 'momento' },
+    protegidas: ['user_id', 'criado_em'],
+    geraId: false,
+  },
   cartoes: {
     chave: 'id',
     colunas: { id: 'uuid', ...comum, nome: 'texto', limite: 'numero', dia_fechamento: 'inteiro', dia_vencimento: 'inteiro', escopo: 'texto' },

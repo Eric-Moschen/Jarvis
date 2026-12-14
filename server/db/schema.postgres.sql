@@ -153,3 +153,29 @@ ALTER TABLE investimentos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE arquivos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE config ENABLE ROW LEVEL SECURITY;
 ALTER TABLE ia_uso ENABLE ROW LEVEL SECURITY;
+
+-- Histórico idempotente dos e-mails de vencimento enviados pelo Resend.
+CREATE TABLE IF NOT EXISTS email_reminders (
+  id uuid PRIMARY KEY,
+  user_id text NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  conta_id uuid NOT NULL REFERENCES contas(id) ON DELETE CASCADE,
+  reminder_type text NOT NULL CHECK (reminder_type IN ('due_soon', 'due_today')),
+  due_date date NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  sent_at timestamptz,
+  UNIQUE (conta_id, reminder_type, due_date)
+);
+CREATE INDEX IF NOT EXISTS email_reminders_user_idx ON email_reminders (user_id, due_date DESC);
+ALTER TABLE email_reminders ENABLE ROW LEVEL SECURITY;
+
+-- Preferências privadas de interface por usuário.
+CREATE TABLE IF NOT EXISTS preferencias_usuario (
+  user_id text PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
+  nome_jarvis text NOT NULL DEFAULT 'Jarvis' CHECK (char_length(nome_jarvis) BETWEEN 1 AND 40),
+  tema text NOT NULL DEFAULT 'system' CHECK (tema IN ('dark', 'light', 'system')),
+  voz_ativa INTEGER NOT NULL DEFAULT 0 CHECK (voz_ativa IN (0, 1)),
+  modo_compacto INTEGER NOT NULL DEFAULT 0 CHECK (modo_compacto IN (0, 1)),
+  criado_em timestamptz NOT NULL DEFAULT now(),
+  atualizado_em timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE preferencias_usuario ENABLE ROW LEVEL SECURITY;

@@ -1,16 +1,15 @@
 // Conversa com o Jarvis: entende o pedido, executa as ações no sistema e guarda o histórico
 // só na memória da aba (nada da conversa é salvo no banco nem no navegador).
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ai } from './ai'
 import { brl, fmtDate, gerarParcelas, monthLabel, todayISO } from './finance'
 import { useFinance } from './FinanceContext'
+import { usePreferences } from './PreferencesContext'
 import {
-  contextoFinanceiro,
   EXEMPLOS,
   interpretarLocal,
   lerRespostaIA,
-  promptSistema,
   ROTAS,
   type AcaoJarvis,
   type NomeRota,
@@ -75,9 +74,15 @@ const MAX_MENSAGENS = 80
 
 export function JarvisProvider({ children }: { children: ReactNode }) {
   const fin = useFinance()
+  const preferencias = usePreferences()
   const navigate = useNavigate()
   const [mensagens, setMensagens] = useState<MensagemJarvis[]>([BOAS_VINDAS])
   const [pensando, setPensando] = useState(false)
+  useEffect(() => {
+    setMensagens((current) => current.length === 1 && current[0].id === 'inicio'
+      ? [{ ...BOAS_VINDAS, texto: BOAS_VINDAS.texto.replace('eu sou o Jarvis', 'eu sou o ' + preferencias.nome_jarvis) }]
+      : current)
+  }, [preferencias.nome_jarvis])
   const [voz, setVoz] = useState(false)
   const [iaConfigurada, setIaConfigurada] = useState<boolean | null>(null)
   const finRef = useRef(fin)
@@ -215,7 +220,6 @@ export function JarvisProvider({ children }: { children: ReactNode }) {
         } else if (await statusIA()) {
           try {
             const f = finRef.current
-            const escopos = f.escopoFixo ? `somente ${f.escopoFixo}` : 'pessoal e empresa'
             const historico = historicoRef.current
               .filter((m) => m.id !== 'inicio')
               .slice(-10)
@@ -224,7 +228,6 @@ export function JarvisProvider({ children }: { children: ReactNode }) {
               json: true,
               maxTokens: 900,
               messages: [
-                { role: 'system', content: promptSistema(hoje, escopos, contextoFinanceiro(f.view, hoje, f.perfil?.nome_empresa)) },
                 ...historico,
                 { role: 'user', content: texto },
               ],

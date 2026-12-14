@@ -136,3 +136,28 @@ CREATE TABLE IF NOT EXISTS ia_uso (
   qtd INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (user_id, dia)
 );
+
+-- Histórico idempotente dos e-mails de vencimento enviados pelo Resend.
+CREATE TABLE IF NOT EXISTS email_reminders (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  conta_id TEXT NOT NULL REFERENCES contas(id) ON DELETE CASCADE,
+  reminder_type TEXT NOT NULL CHECK (reminder_type IN ('due_soon', 'due_today')),
+  due_date TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  sent_at TEXT,
+  UNIQUE (conta_id, reminder_type, due_date)
+);
+CREATE INDEX IF NOT EXISTS email_reminders_user_idx ON email_reminders (user_id, due_date DESC);
+
+-- Preferências privadas de interface por usuário.
+CREATE TABLE IF NOT EXISTS preferencias_usuario (
+  user_id TEXT PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
+  nome_jarvis TEXT NOT NULL DEFAULT 'Jarvis' CHECK (length(nome_jarvis) BETWEEN 1 AND 40),
+  tema TEXT NOT NULL DEFAULT 'system' CHECK (tema IN ('dark', 'light', 'system')),
+  voz_ativa INTEGER NOT NULL DEFAULT 0 CHECK (voz_ativa IN (0, 1)),
+  modo_compacto INTEGER NOT NULL DEFAULT 0 CHECK (modo_compacto IN (0, 1)),
+  criado_em TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  atualizado_em TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+

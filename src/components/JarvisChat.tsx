@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { AlertCircle, Bot, CheckCircle2, Mic, MicOff, SendHorizontal, Trash2, Volume2, VolumeX } from 'lucide-react'
 import { useJarvis } from '../lib/JarvisContext'
 import { useFinance } from '../lib/FinanceContext'
+import { usePreferences } from '../lib/PreferencesContext'
 import { alertasVencimento, relatorioMensal } from '../lib/insights'
 import { brl, fmtDate, monthLabel, todayISO } from '../lib/finance'
 import { EXEMPLOS } from '../lib/jarvis'
@@ -42,6 +43,8 @@ function getSpeechRecognition(): SpeechRecognitionCtor | null {
 export default function JarvisChat({ compacto = false }: { compacto?: boolean }) {
   const { mensagens, pensando, enviar, limpar, desfazer, voz, setVoz, iaConfigurada } = useJarvis()
   const { view } = useFinance()
+  const preferencias = usePreferences()
+  useEffect(() => { setVoz(preferencias.voz_ativa) }, [preferencias.voz_ativa, setVoz])
   const [texto, setTexto] = useState('')
   const [escutando, setEscutando] = useState(false)
   const [desfazendo, setDesfazendo] = useState<string | null>(null)
@@ -132,7 +135,7 @@ export default function JarvisChat({ compacto = false }: { compacto?: boolean })
         <div className="flex items-center gap-2.5 min-w-0">
           <Bot size={20} className="text-primary shrink-0" />
           <div className="min-w-0">
-            <div className="font-semibold text-ink leading-tight">Jarvis</div>
+            <div className="font-semibold text-ink leading-tight">{preferencias.nome_jarvis}</div>
             <div className="text-xs text-soft truncate">
               {iaConfigurada === false ? 'Modo comandos (IA desligada)' : 'Assistente financeiro'}
             </div>
@@ -141,7 +144,7 @@ export default function JarvisChat({ compacto = false }: { compacto?: boolean })
         <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
-            onClick={() => setVoz(!voz)}
+            onClick={() => { const proxima = !voz; setVoz(proxima); void preferencias.salvar({ voz_ativa: proxima }).catch(() => undefined) }}
             title="Ler respostas em voz alta"
             aria-label="Ler respostas em voz alta"
             className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-soft hover:text-ink hover:bg-surface-2 transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"

@@ -1,38 +1,29 @@
-name: Jarvis CI
+name: CI
 
 on:
   push:
-    branches:
-      - main
-      - feat/production-supabase-vercel
-      - feat/faturas-cartoes-contas
-      - feat/salario-dashboard-ia-multiprovedor
+    branches: [main, "feat/**"]
   pull_request:
-    branches:
-      - main
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
-
       - name: Install frontend dependencies
-        run: npm install
-
-      - name: Build frontend
+        run: npm install --no-audit --no-fund
+      - name: Frontend typecheck and production build
         run: npm run build
-
       - name: Install backend dependencies
-        working-directory: server
-        run: npm install
-
-      - name: Typecheck backend
-        working-directory: server
-        run: npm run typecheck
+        run: npm --prefix server install --no-audit --no-fund
+      - name: Backend typecheck
+        run: npm --prefix server run typecheck
+      - name: Financial regression tests
+        run: npm --prefix server run test:financial
