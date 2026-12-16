@@ -27,7 +27,7 @@ export const TABELAS: Record<string, Tabela> = {
   },
   preferencias_usuario: {
     chave: 'user_id',
-    colunas: { ...comum, nome_jarvis: 'texto', tema: 'texto', voz_ativa: 'inteiro', modo_compacto: 'inteiro', atualizado_em: 'momento' },
+    colunas: { ...comum, nome_jarvis: 'texto', nome_usuario: 'texto', tema: 'texto', voz_ativa: 'inteiro', modo_compacto: 'inteiro', atualizado_em: 'momento' },
     protegidas: ['user_id', 'criado_em'],
     geraId: false,
   },
@@ -102,6 +102,9 @@ export function valorDe(t: Tabela, col: string, v: unknown): unknown {
     case 'texto':
       if (typeof v !== 'string') throw new ErroDados('Dados inválidos.')
       if (v.length > 2000) throw new ErroDados('Texto muito longo.')
+      if ((col === 'nome_jarvis' || col === 'nome_usuario') && v.length > 40) throw new ErroDados('O nome deve ter até 40 caracteres.')
+      if (col === 'nome_jarvis' && !v.trim()) throw new ErroDados('Informe um nome para o assistente.')
+      if (col === 'tema' && !['dark', 'light', 'system'].includes(v)) throw new ErroDados('Tema inválido.')
       return v
     case 'numero': {
       const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v
@@ -111,6 +114,7 @@ export function valorDe(t: Tabela, col: string, v: unknown): unknown {
     case 'inteiro': {
       const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v
       if (typeof n !== 'number' || !Number.isInteger(n)) throw new ErroDados('Número inválido.')
+      if ((col === 'voz_ativa' || col === 'modo_compacto') && n !== 0 && n !== 1) throw new ErroDados('Preferência inválida.')
       return n
     }
     case 'data': {
