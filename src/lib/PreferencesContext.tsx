@@ -5,6 +5,7 @@ import { db } from './db'
 export type Tema = 'dark' | 'light' | 'system'
 export interface Preferencias {
   nome_jarvis: string
+  nome_usuario: string
   tema: Tema
   voz_ativa: boolean
   modo_compacto: boolean
@@ -13,12 +14,13 @@ interface PreferencesValue extends Preferencias {
   carregando: boolean
   salvar: (patch: Partial<Preferencias>) => Promise<void>
 }
-const DEFAULTS: Preferencias = { nome_jarvis: 'Jarvis', tema: 'system', voz_ativa: false, modo_compacto: false }
+const DEFAULTS: Preferencias = { nome_jarvis: 'Jarvis', nome_usuario: '', tema: 'system', voz_ativa: false, modo_compacto: false }
 const Context = createContext<PreferencesValue | null>(null)
 
 function normalizar(row?: Record<string, unknown>): Preferencias {
   return {
     nome_jarvis: typeof row?.nome_jarvis === 'string' && row.nome_jarvis.trim() ? row.nome_jarvis.trim().slice(0, 40) : DEFAULTS.nome_jarvis,
+    nome_usuario: typeof row?.nome_usuario === 'string' ? row.nome_usuario.trim().slice(0, 40) : DEFAULTS.nome_usuario,
     tema: row?.tema === 'dark' || row?.tema === 'light' ? row.tema : 'system',
     voz_ativa: row?.voz_ativa === true || row?.voz_ativa === 1,
     modo_compacto: row?.modo_compacto === true || row?.modo_compacto === 1,
@@ -67,10 +69,13 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const salvar = useCallback(async (patch: Partial<Preferencias>) => {
     if (!user) throw new Error('Entre na sua conta para salvar preferências.')
     const proximo = { ...prefs, ...patch }
-    if (proximo.nome_jarvis.trim().length < 1 || proximo.nome_jarvis.length > 40) throw new Error('O nome do assistente deve ter entre 1 e 40 caracteres.')
+    if (proximo.nome_jarvis.trim().length < 1 || proximo.nome_jarvis.trim().length > 40) throw new Error('O nome do assistente deve ter entre 1 e 40 caracteres.')
+    if (typeof proximo.nome_usuario !== 'string' || proximo.nome_usuario.trim().length > 40) throw new Error('O nome de tratamento deve ter até 40 caracteres.')
+    if (!['dark', 'light', 'system'].includes(proximo.tema)) throw new Error('Selecione um tema válido.')
     const existente = await db.from('preferencias_usuario').select().limit(1) as Record<string, unknown>[]
     const payload = {
       nome_jarvis: proximo.nome_jarvis.trim(),
+      nome_usuario: proximo.nome_usuario.trim(),
       tema: proximo.tema,
       voz_ativa: proximo.voz_ativa ? 1 : 0,
       modo_compacto: proximo.modo_compacto ? 1 : 0,
