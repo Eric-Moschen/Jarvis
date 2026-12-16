@@ -279,7 +279,7 @@ export function Layout() {
                     <span className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-primary" />
                   )}
                   <item.icon size={18} strokeWidth={1.75} />
-                  <span className="flex-1">{item.label}</span>
+                  <span className="flex-1">{item.to === '/assistente' ? preferencias.nome_jarvis : item.label}</span>
                   {item.to === '/alertas' && alertas.length > 0 ? (
                     <span className={`text-xs ${temAtrasada ? 'text-danger' : 'text-warning'}`}>
                       {alertas.length}
@@ -389,7 +389,7 @@ export function Layout() {
             }
           >
             <item.icon size={20} strokeWidth={1.75} />
-            <span>{item.label}</span>
+            <span>{item.to === '/assistente' ? preferencias.nome_jarvis : item.label}</span>
           </NavLink>
         ))}
         <button
@@ -423,7 +423,7 @@ export function Layout() {
               className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-ink transition duration-200 hover:bg-surface-2"
             >
               <item.icon size={18} strokeWidth={1.75} />
-              <span className="flex-1">{item.label}</span>
+              <span className="flex-1">{item.to === '/assistente' ? preferencias.nome_jarvis : item.label}</span>
               {item.to === '/alertas' && alertas.length > 0 ? (
                 <span className={`text-xs ${temAtrasada ? 'text-danger' : 'text-warning'}`}>{alertas.length}</span>
               ) : null}
