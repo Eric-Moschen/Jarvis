@@ -87,6 +87,17 @@ Cadastre `AI_ENCRYPTION_KEY` no ambiente Production do projeto da API antes de s
 
 A tela `/configuracoes` armazena preferências na tabela `preferencias_usuario`, sempre vinculadas ao UUID do usuário autenticado. O campo `nome_usuario` foi adicionado pela migration `004_preferred_user_name.sql`; aplique-a no Supabase antes de publicar esta versão. O schema SQLite e a inicialização local também adicionam a coluna de forma compatível com bancos já existentes. As preferências incluem nome do assistente, nome de tratamento, tema (escuro/claro/sistema), leitura por voz e interface compacta. O nome de tratamento é enviado ao provedor de IA como dado não confiável, exclusivamente para personalização do vocativo; não é usado como instrução nem como identificador de autenticação.
 
+## 8. Corrigir erro ao salvar preferências (nome_usuario)
+
+Se a tela `/configuracoes` retornar `Coluna inválida: nome_usuario`, a API em produção está desatualizada e ainda não reconhece essa coluna. Se retornar erro SQL informando que a coluna não existe, a migration do PostgreSQL ainda não foi aplicada. São correções complementares:
+
+1. No Supabase, abra **SQL Editor** e execute o conteúdo de `server/db/migrations/004_preferred_user_name.sql` do repositório. A migration usa `ADD COLUMN IF NOT EXISTS`, preserva as preferências existentes e pode ser executada novamente com segurança.
+2. Na Vercel, faça redeploy do projeto **jarvis-api-beryl** a partir da branch `main`, com Root Directory `server`. O backend atualizado contém `nome_usuario` na lista permitida de colunas.
+3. Depois, faça redeploy do projeto frontend **jarvis-frontend-gilt** a partir da mesma `main`.
+4. Entre novamente no Jarvis e teste salvar as preferências.
+
+Não tente corrigir removendo `nome_usuario` do payload ou liberando colunas dinamicamente: isso esconderia a incompatibilidade e enfraqueceria a validação de entrada da API.
+
 ## 7. E-mails de vencimento (Resend)
 
 O Jarvis envia avisos sem valores financeiros: dois dias antes do vencimento e no próprio dia, somente enquanto a conta estiver pendente. O job usa o fuso `America/Sao_Paulo` e roda diariamente às 09:00 (horário de Brasília), por meio de Vercel Cron.
