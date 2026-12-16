@@ -25,7 +25,7 @@ export function Cartoes() {
   const [expandido, setExpandido] = useState<string | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const mesInicial = monthKey(todayISO())
-  const [mesesFatura, setMesesFatura] = useState<Record<string, string>>({})
+  const [mesFatura, setMesFatura] = useState(mesInicial)
 
   const resumo = useMemo(() => {
     let fatura = 0
@@ -66,10 +66,22 @@ export function Cartoes() {
         title="Cartões e faturas"
         subtitle="Limite, fatura aberta e vencimentos"
         action={
-          <Button onClick={abrirNovo}>
-            <Plus size={16} strokeWidth={2} />
-            Novo cartão
-          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 text-xs text-soft">
+              <span className="whitespace-nowrap">Mês da fatura</span>
+              <input
+                type="month"
+                value={mesFatura}
+                onChange={(e) => setMesFatura(e.target.value)}
+                className={inputClass + ' min-w-[170px]'}
+                aria-label="Selecionar mês das faturas"
+              />
+            </label>
+            <Button onClick={abrirNovo}>
+              <Plus size={16} strokeWidth={2} />
+              Novo cartão
+            </Button>
+          </div>
         }
       />
 
@@ -103,7 +115,6 @@ export function Cartoes() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {view.cartoes.map((cartao) => {
             const fatura = openInvoice(cartao, all.transacoes)
-            const mesFatura = mesesFatura[cartao.id] ?? mesInicial
             const faturaMes = invoiceTotalForMonth(cartao, all.transacoes, mesFatura)
             const usado = usedLimit(cartao, all.transacoes)
             const pct = percent(usado, cartao.limite)
@@ -143,11 +154,10 @@ export function Cartoes() {
                 </div>
 
                 <div>
-                  <div className="text-xs uppercase tracking-wide text-soft">Fatura aberta</div>
-                  <div className="font-display text-2xl tabular text-ink mt-1">{brl(fatura.total)}</div>
-                  <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-soft">
-                    <span>Fecha em {fmtDate(fatura.fim)}</span>
-                    <span>Vence em {fmtDate(fatura.vencimento)}</span>
+                  <div className="text-xs uppercase tracking-wide text-soft">Fatura do mês selecionado</div>
+                  <div className="font-display text-2xl tabular text-ink mt-1">{brl(faturaMes.total)}</div>
+                  <div className="mt-1 text-xs text-soft">
+                    Período: {fmtDate(faturaMes.inicio)} a {fmtDate(faturaMes.fim)}
                   </div>
                 </div>
 
@@ -162,16 +172,6 @@ export function Cartoes() {
                 </div>
 
                 <div className="space-y-3">
-                  <Field label="Mês da fatura">
-                    <input
-                      id={`mes-fatura-${cartao.id}`}
-                      type="month"
-                      value={mesFatura}
-                      onChange={(e) => setMesesFatura((atual) => ({ ...atual, [cartao.id]: e.target.value }))}
-                      className={inputClass}
-                      aria-label={`Selecionar mês da fatura de ${cartao.nome}`}
-                    />
-                  </Field>
                   <button
                     type="button"
                     onClick={() => setExpandido(aberto ? null : cartao.id)}
