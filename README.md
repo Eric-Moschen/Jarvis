@@ -53,13 +53,14 @@ O procedimento de configuração, variáveis, SQL inicial, bucket e checklist es
 - **Lançamentos** compõem o extrato financeiro. Ao cadastrar um novo lançamento, a opção de incluí-lo também na aba Contas é opcional e vem desmarcada.
 - Quando habilitada, uma despesa cria uma conta a pagar e uma receita cria uma conta a receber. Descrição, valor, categoria e escopo são herdados; o vencimento inicial usa a data do lançamento.
 - Em lançamentos parcelados, cada parcela gera uma conta correspondente, com sua data e valor. Editar um lançamento existente não cria contas automaticamente.
-- O painel soma as faturas abertas dos cartões visíveis no escopo selecionado. O histórico mensal identifica cada fatura pelo mês de vencimento e considera o período entre vencimentos.
+- O painel soma as faturas abertas dos cartões visíveis no escopo selecionado. O histórico mensal permite escolher uma competência independente para cada cartão, identifica a fatura pelo mês de vencimento e considera o período entre vencimentos.
 
-Detalhes em [docs/FINANCIAL_RULES.md](./docs/FINANCIAL_RULES.md).
+Detalhes em [docs/FINANCIAL_RULES.md](./docs/FINANCIAL_RULES.md). As opções de personalização estão descritas em [docs/USER_PREFERENCES.md](./docs/USER_PREFERENCES.md).
 
 ## Segurança e isolamento de dados
 
 - O backend valida os tokens com Supabase Auth e deriva o `user_id` da identidade validada; não aceita proprietário informado pelo navegador.
+- Preferências de personalização são armazenadas em `preferencias_usuario`, isoladas por `user_id`; nomes informados pelo usuário são limitados e tratados como dados não confiáveis no prompt da IA.
 - As rotas de dados restringem consultas pelo usuário autenticado.
 - Comprovantes ficam em bucket privado; uploads e downloads usam URLs assinadas com validação de propriedade.
 - A API usa conexão PostgreSQL privilegiada. Portanto, RLS não substitui as verificações explícitas de propriedade implementadas no backend.
@@ -82,4 +83,4 @@ O painel permite selecionar o mês de referência. Lançamentos com descrição 
 
 ## E-mails de vencimento
 
-O serviço opcional de lembretes usa Resend e Vercel Cron. Configure `RESEND_API_KEY`, `RESEND_FROM_EMAIL` e `CRON_SECRET` no projeto de API e aplique `server/db/migrations/002_email_reminders.sql` e `003_user_preferences.sql` no Supabase. O job envia avisos sem valores em D-2 e D-0 para contas a pagar ainda pendentes. Consulte [DEPLOYMENT.md](./DEPLOYMENT.md).
+O serviço opcional de lembretes usa Resend e Vercel Cron. Configure `RESEND_API_KEY`, `RESEND_FROM_EMAIL` e `CRON_SECRET` no projeto de API e aplique `server/db/migrations/002_email_reminders.sql`, `003_user_preferences.sql` e `004_preferred_user_name.sql` no Supabase. O job envia avisos sem valores em D-2 e D-0 para contas a pagar ainda pendentes. Consulte [DEPLOYMENT.md](./DEPLOYMENT.md).
