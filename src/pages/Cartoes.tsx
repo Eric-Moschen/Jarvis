@@ -114,7 +114,6 @@ export function Cartoes() {
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {view.cartoes.map((cartao) => {
-            const fatura = openInvoice(cartao, all.transacoes)
             const faturaMes = invoiceTotalForMonth(cartao, all.transacoes, mesFatura)
             const usado = usedLimit(cartao, all.transacoes)
             const pct = percent(usado, cartao.limite)
