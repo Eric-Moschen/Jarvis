@@ -278,7 +278,7 @@ export default function JarvisChat({ compacto = false }: { compacto?: boolean })
             }}
             rows={1}
             maxLength={2000}
-            placeholder="Fale com o Jarvis..."
+            placeholder={`Fale com ${preferencias.nome_jarvis}...`}
             className="flex-1 resize-none rounded-lg bg-surface-2 border border-line px-3 py-2.5 text-sm text-ink placeholder:text-soft focus:outline-none focus:border-primary min-h-11 max-h-24"
           />
           {suportaVoz ? (
