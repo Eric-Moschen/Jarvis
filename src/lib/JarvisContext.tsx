@@ -79,10 +79,15 @@ export function JarvisProvider({ children }: { children: ReactNode }) {
   const [mensagens, setMensagens] = useState<MensagemJarvis[]>([BOAS_VINDAS])
   const [pensando, setPensando] = useState(false)
   useEffect(() => {
-    setMensagens((current) => current.length === 1 && current[0].id === 'inicio'
-      ? [{ ...BOAS_VINDAS, texto: BOAS_VINDAS.texto.replace('eu sou o Jarvis', 'eu sou o ' + preferencias.nome_jarvis) }]
-      : current)
-  }, [preferencias.nome_jarvis])
+    setMensagens((current) => {
+      if (current.length !== 1 || current[0].id !== 'inicio') return current
+      const saudacao = preferencias.nome_usuario.trim()
+        ? `Olá, ${preferencias.nome_usuario.trim()}, eu sou ${preferencias.nome_jarvis}.`
+        : `Olá, eu sou ${preferencias.nome_jarvis}.`
+      const texto = BOAS_VINDAS.texto.replace(/^Olá, eu sou o Jarvis\./, saudacao)
+      return [{ ...BOAS_VINDAS, texto }]
+    })
+  }, [preferencias.nome_jarvis, preferencias.nome_usuario])
   const [voz, setVoz] = useState(false)
   const [iaConfigurada, setIaConfigurada] = useState<boolean | null>(null)
   const finRef = useRef(fin)
