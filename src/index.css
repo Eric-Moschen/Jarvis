@@ -27,7 +27,7 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
-input, select, textarea { color-scheme: dark; }
+input, select, textarea { color-scheme: inherit; }
 .tabular { font-variant-numeric: tabular-nums; }
 
 /* Modo privacidade: esconde os valores na tela (ex.: em público ou compartilhando a tela). */

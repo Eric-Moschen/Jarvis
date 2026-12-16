@@ -153,6 +153,7 @@ CREATE INDEX IF NOT EXISTS email_reminders_user_idx ON email_reminders (user_id,
 -- Preferências privadas de interface por usuário.
 CREATE TABLE IF NOT EXISTS preferencias_usuario (
   user_id TEXT PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
+  nome_usuario TEXT NOT NULL DEFAULT '' CHECK (length(nome_usuario) <= 40),
   nome_jarvis TEXT NOT NULL DEFAULT 'Jarvis' CHECK (length(nome_jarvis) BETWEEN 1 AND 40),
   tema TEXT NOT NULL DEFAULT 'system' CHECK (tema IN ('dark', 'light', 'system')),
   voz_ativa INTEGER NOT NULL DEFAULT 0 CHECK (voz_ativa IN (0, 1)),

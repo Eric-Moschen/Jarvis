@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { signOut, useAuth } from '../lib/auth'
 import { useFinance } from '../lib/FinanceContext'
+import { usePreferences } from '../lib/PreferencesContext'
 import { todayISO } from '../lib/finance'
 import { alertasVencimento } from '../lib/insights'
 import type { EscopoFiltro } from '../lib/types'
@@ -76,10 +77,10 @@ const AVISO_DIA_KEY = 'jarvis_aviso_dia'
 const ULTIMA_ATIVIDADE_KEY = 'jarvis_ultima_atividade'
 const INATIVIDADE_MS = 20 * 60 * 1000
 
-function Brand() {
+function Brand({ name }: { name: string }) {
   return (
     <span className="font-display text-xl font-semibold text-ink">
-      Jarvis<span className="text-primary">.</span>
+      {name}<span className="text-primary">.</span>
     </span>
   )
 }
@@ -106,6 +107,7 @@ function focoEmCampoDeTexto(): boolean {
 
 export function Layout() {
   const { user } = useAuth()
+  const preferencias = usePreferences()
   const { escopo, setEscopo, escopoFixo, perfil, view, loading, error } = useFinance()
   const navigate = useNavigate()
   const location = useLocation()
@@ -255,7 +257,7 @@ export function Layout() {
     <div className="min-h-screen bg-bg text-ink">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-surface lg:flex print:hidden">
         <div className="flex h-14 items-center border-b border-line px-5">
-          <Brand />
+          <Brand name={preferencias.nome_jarvis} />
         </div>
         <nav className="flex-1 space-y-1 overflow-y-auto p-3">
           {NAV.map((item) => (
@@ -277,7 +279,7 @@ export function Layout() {
                     <span className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-primary" />
                   )}
                   <item.icon size={18} strokeWidth={1.75} />
-                  <span className="flex-1">{item.label}</span>
+                  <span className="flex-1">{item.to === '/assistente' ? preferencias.nome_jarvis : item.label}</span>
                   {item.to === '/alertas' && alertas.length > 0 ? (
                     <span className={`text-xs ${temAtrasada ? 'text-danger' : 'text-warning'}`}>
                       {alertas.length}
@@ -317,7 +319,7 @@ export function Layout() {
       <div className="lg:pl-60">
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-line bg-bg/80 px-4 backdrop-blur lg:px-8 print:hidden">
           <div className="lg:hidden">
-            <Brand />
+            <Brand name={preferencias.nome_jarvis} />
           </div>
           <div className="hidden lg:block">
             {escopoFixo ? (
@@ -387,7 +389,7 @@ export function Layout() {
             }
           >
             <item.icon size={20} strokeWidth={1.75} />
-            <span>{item.label}</span>
+            <span>{item.to === '/assistente' ? preferencias.nome_jarvis : item.label}</span>
           </NavLink>
         ))}
         <button
@@ -421,7 +423,7 @@ export function Layout() {
               className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-ink transition duration-200 hover:bg-surface-2"
             >
               <item.icon size={18} strokeWidth={1.75} />
-              <span className="flex-1">{item.label}</span>
+              <span className="flex-1">{item.to === '/assistente' ? preferencias.nome_jarvis : item.label}</span>
               {item.to === '/alertas' && alertas.length > 0 ? (
                 <span className={`text-xs ${temAtrasada ? 'text-danger' : 'text-warning'}`}>{alertas.length}</span>
               ) : null}

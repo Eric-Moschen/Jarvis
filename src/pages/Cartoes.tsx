@@ -24,7 +24,8 @@ export function Cartoes() {
   const [editing, setEditing] = useState<Cartao | null>(null)
   const [expandido, setExpandido] = useState<string | null>(null)
   const [erro, setErro] = useState<string | null>(null)
-  const [mesFatura, setMesFatura] = useState(() => monthKey(todayISO()))
+  const mesInicial = monthKey(todayISO())
+  const [mesesFatura, setMesesFatura] = useState<Record<string, string>>({})
 
   const resumo = useMemo(() => {
     let fatura = 0
@@ -80,14 +81,6 @@ export function Cartoes() {
         </div>
       </Card>
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4">
-        <div>
-          <label htmlFor="mes-fatura" className="block text-sm font-medium text-ink">Histórico mensal de faturas</label>
-          <p className="mt-1 text-xs text-soft">Selecione a competência para consultar as compras de cada cartão.</p>
-        </div>
-        <input id="mes-fatura" type="month" value={mesFatura} onChange={(e) => setMesFatura(e.target.value)} className={inputClass + ' w-auto'} />
-      </div>
-
       {erro && (
         <div className="mb-4">
           <ErrorNote message={erro} />
@@ -110,6 +103,7 @@ export function Cartoes() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {view.cartoes.map((cartao) => {
             const fatura = openInvoice(cartao, all.transacoes)
+            const mesFatura = mesesFatura[cartao.id] ?? mesInicial
             const faturaMes = invoiceTotalForMonth(cartao, all.transacoes, mesFatura)
             const usado = usedLimit(cartao, all.transacoes)
             const pct = percent(usado, cartao.limite)
@@ -167,7 +161,17 @@ export function Cartoes() {
                   </div>
                 </div>
 
-                <div>
+                <div className="space-y-3">
+                  <Field label="Mês da fatura">
+                    <input
+                      id={`mes-fatura-${cartao.id}`}
+                      type="month"
+                      value={mesFatura}
+                      onChange={(e) => setMesesFatura((atual) => ({ ...atual, [cartao.id]: e.target.value }))}
+                      className={inputClass}
+                      aria-label={`Selecionar mês da fatura de ${cartao.nome}`}
+                    />
+                  </Field>
                   <button
                     type="button"
                     onClick={() => setExpandido(aberto ? null : cartao.id)}

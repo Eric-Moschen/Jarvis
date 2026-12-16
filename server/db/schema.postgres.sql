@@ -171,6 +171,7 @@ ALTER TABLE email_reminders ENABLE ROW LEVEL SECURITY;
 -- Preferências privadas de interface por usuário.
 CREATE TABLE IF NOT EXISTS preferencias_usuario (
   user_id text PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
+  nome_usuario text NOT NULL DEFAULT '' CHECK (char_length(nome_usuario) <= 40),
   nome_jarvis text NOT NULL DEFAULT 'Jarvis' CHECK (char_length(nome_jarvis) BETWEEN 1 AND 40),
   tema text NOT NULL DEFAULT 'system' CHECK (tema IN ('dark', 'light', 'system')),
   voz_ativa INTEGER NOT NULL DEFAULT 0 CHECK (voz_ativa IN (0, 1)),

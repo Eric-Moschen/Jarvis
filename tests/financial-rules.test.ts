@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { dashboardMonthTotals, invoiceCycleForMonth } from '../src/lib/finance.ts'
 import type { Cartao, Transacao } from '../src/lib/types.ts'
 import { solicitaDadosDeTerceiro, validBaseUrl } from '../server/src/ia.ts'
+import { tabela, valorDe } from '../server/src/tabelas.ts'
 
 const cartao: Cartao = {
   id: 'cartao-1',
@@ -55,4 +56,22 @@ test('URL de provedor de IA aceita apenas HTTPS em hosts autorizados', () => {
   assert.throws(() => validBaseUrl('http://generativelanguage.googleapis.com/v1beta'))
   assert.throws(() => validBaseUrl('https://127.0.0.1:5432'))
   assert.throws(() => validBaseUrl('https://attacker.example/api'))
+})
+
+
+test('preferências rejeitam nomes excessivos e temas fora da lista permitida', () => {
+  const preferencias = tabela('preferencias_usuario')
+  assert.equal(valorDe(preferencias, 'nome_usuario', 'Moschen'), 'Moschen')
+  assert.equal(valorDe(preferencias, 'nome_usuario', ''), '')
+  assert.throws(() => valorDe(preferencias, 'nome_usuario', 'x'.repeat(41)))
+  assert.throws(() => valorDe(preferencias, 'nome_jarvis', ''))
+  assert.throws(() => valorDe(preferencias, 'tema', 'auto'))
+})
+
+test('preferências booleanas aceitam somente 0 ou 1', () => {
+  const preferencias = tabela('preferencias_usuario')
+  assert.equal(valorDe(preferencias, 'voz_ativa', 1), 1)
+  assert.equal(valorDe(preferencias, 'modo_compacto', 0), 0)
+  assert.throws(() => valorDe(preferencias, 'voz_ativa', 2))
+  assert.throws(() => valorDe(preferencias, 'modo_compacto', -1))
 })

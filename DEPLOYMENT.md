@@ -8,7 +8,7 @@ A implantação usa dois projetos Vercel ligados ao mesmo repositório:
 
 1. Crie um projeto Supabase novo.
 2. No SQL Editor, execute o conteúdo completo de `server/db/schema.postgres.sql`.
-3. Execute depois `server/db/migrations/001_supabase_auth.sql`, `002_email_reminders.sql` e `003_user_preferences.sql`.
+3. Execute depois, em ordem, `server/db/migrations/001_supabase_auth.sql`, `002_email_reminders.sql`, `003_user_preferences.sql` e `004_preferred_user_name.sql`.
 4. Crie um bucket chamado `jarvis-receipts`, **Private**, com limite de 10 MB e MIME types permitidos: `application/pdf`, `image/jpeg`, `image/png`, `image/webp`.
 5. Em Authentication → Providers, habilite Email. Configure Site URL e Redirect URLs com o domínio do frontend Vercel, incluindo `https://SEU-FRONTEND.vercel.app/**`.
 6. Configure SMTP próprio para envio confiável de confirmação e recuperação de senha. O SMTP padrão do Supabase tem limites e não é indicado para produção.
@@ -83,7 +83,11 @@ Fazer redeploy do frontend após cadastrar as variáveis. Atualizar `APP_ORIGIN`
 
 Cadastre `AI_ENCRYPTION_KEY` no ambiente Production do projeto da API antes de salvar credenciais. Gere com `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. Não altere essa variável depois de armazenar a primeira chave, a menos que migre/recripte as credenciais. Na tela Configurar IA, selecione o protocolo (OpenAI compatível, Anthropic Messages ou Gemini), URL base, modelo e chave. A chave é protegida com AES-256-GCM no banco e não é enviada de volta ao frontend. Para provedores OpenAI-compatible, use o endpoint base do provedor (por exemplo, OpenRouter ou Groq).
 
-## 6. E-mails de vencimento (Resend)
+## 6. Preferências e personalização por usuário
+
+A tela `/configuracoes` armazena preferências na tabela `preferencias_usuario`, sempre vinculadas ao UUID do usuário autenticado. O campo `nome_usuario` foi adicionado pela migration `004_preferred_user_name.sql`; aplique-a no Supabase antes de publicar esta versão. O schema SQLite e a inicialização local também adicionam a coluna de forma compatível com bancos já existentes. As preferências incluem nome do assistente, nome de tratamento, tema (escuro/claro/sistema), leitura por voz e interface compacta. O nome de tratamento é enviado ao provedor de IA como dado não confiável, exclusivamente para personalização do vocativo; não é usado como instrução nem como identificador de autenticação.
+
+## 7. E-mails de vencimento (Resend)
 
 O Jarvis envia avisos sem valores financeiros: dois dias antes do vencimento e no próprio dia, somente enquanto a conta estiver pendente. O job usa o fuso `America/Sao_Paulo` e roda diariamente às 09:00 (horário de Brasília), por meio de Vercel Cron.
 
