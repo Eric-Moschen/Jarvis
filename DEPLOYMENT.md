@@ -87,7 +87,7 @@ Cadastre `AI_ENCRYPTION_KEY` no ambiente Production do projeto da API antes de s
 
 A tela `/configuracoes` armazena preferências na tabela `preferencias_usuario`, sempre vinculadas ao UUID do usuário autenticado. O campo `nome_usuario` foi adicionado pela migration `004_preferred_user_name.sql`; aplique-a no Supabase antes de publicar esta versão. O schema SQLite e a inicialização local também adicionam a coluna de forma compatível com bancos já existentes. As preferências incluem nome do assistente, nome de tratamento, tema (escuro/claro/sistema), leitura por voz e interface compacta. O nome de tratamento é enviado ao provedor de IA como dado não confiável, exclusivamente para personalização do vocativo; não é usado como instrução nem como identificador de autenticação.
 
-## 8. Corrigir erro ao salvar preferências (nome_usuario)
+## Diagnóstico: erro ao salvar preferências (nome_usuario)
 
 Se a tela `/configuracoes` retornar `Coluna inválida: nome_usuario`, a API em produção está desatualizada e ainda não reconhece essa coluna. Se retornar erro SQL informando que a coluna não existe, a migration do PostgreSQL ainda não foi aplicada. São correções complementares:
 
