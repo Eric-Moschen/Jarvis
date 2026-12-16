@@ -24,6 +24,11 @@ async function abrirSqlite(arquivo: string): Promise<Banco> {
   db.pragma('journal_mode = WAL')
   db.pragma('foreign_keys = ON')
   db.exec(fs.readFileSync(path.join(SCHEMA_DIR, 'schema.sqlite.sql'), 'utf8'))
+  // Atualiza bancos SQLite existentes sem recriar tabelas nem afetar os dados do usuário.
+  const preferenciasColunas = db.pragma('table_info(preferencias_usuario)') as Array<{ name: string }>
+  if (!preferenciasColunas.some((coluna) => coluna.name === 'nome_usuario')) {
+    db.exec("ALTER TABLE preferencias_usuario ADD COLUMN nome_usuario TEXT NOT NULL DEFAULT '' CHECK (length(nome_usuario) <= 40)")
+  }
 
   // SQLite não aceita true/false nem objetos: converte antes de enviar.
   const prep = (v: unknown) => (typeof v === 'boolean' ? (v ? 1 : 0) : v === undefined ? null : v)
